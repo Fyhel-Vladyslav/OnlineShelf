@@ -4,6 +4,11 @@
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
 ## 2026-11-18
+- Added Gap Analysis: GET /offers/suggestions matches wardrobe items to approved reference outfits by cosine similarity and returns missing items (OutfitOfferService Host/Services/Suggestions)
+- Added in-memory cache of approved reference outfits, invalidated on designer review changes (OutfitOfferService ReferenceCatalog)
+- Added Gateway route /offers/suggestions (ocelot.json)
+- Added unit tests of gap matching and cosine similarity (OutfitOfferService.Tests GapAnalyzerTests)
+- Added step «Чого бракує» with suggestion cards and missing-item boxes on /outfits (webui pages/outfits/components/GapSuggestions.tsx)
 - Added designer page /designer with upload (4 parallel requests), batches and review tabs (webui pages/designer)
 - Added Designer link in Header for users with the Designer role (webui Header)
 - Added API client and react-query hooks for reference batches, photos and review actions (webui api/offers/referenceApi.ts, hooks/offers/useReference.ts)

@@ -4,6 +4,7 @@ using OutfitOfferService.src.OutfitOfferService.Common;
 using OutfitOfferService.src.OutfitOfferService.Common.Models;
 using OutfitOfferService.src.OutfitOfferService.Common.Models.Reference;
 using OutfitOfferService.src.OutfitOfferService.Host.Services.Reference;
+using OutfitOfferService.src.OutfitOfferService.Host.Services.Suggestions;
 using OutfitOfferService.src.OutfitOfferService.Repository.EfCore;
 using OutfitOfferService.src.OutfitOfferService.Repository.EfCore.Entities;
 
@@ -155,7 +156,8 @@ public sealed class ApproveReadyRequest
 public sealed record ApproveReadyResponse(int Approved);
 
 /// <summary>Приймає всі повні образи партії (Ready) одним натиском кнопки «Прийняти всі».</summary>
-public sealed class ApproveReadyEndpoint(DataContext db, TimeProvider time) : Endpoint<ApproveReadyRequest, ApproveReadyResponse>
+public sealed class ApproveReadyEndpoint(DataContext db, TimeProvider time, ReferenceCatalog catalog)
+    : Endpoint<ApproveReadyRequest, ApproveReadyResponse>
 {
     public override void Configure()
     {
@@ -178,6 +180,7 @@ public sealed class ApproveReadyEndpoint(DataContext db, TimeProvider time) : En
                 .SetProperty(o => o.Status, ReferenceOutfitStatus.Approved)
                 .SetProperty(o => o.ReviewedAt, now), ct);
 
+        catalog.Invalidate();
         await Send.OkAsync(new ApproveReadyResponse(approved), ct);
     }
 }
@@ -232,7 +235,8 @@ public sealed class UpdateReferenceOutfitRequest
 }
 
 /// <summary>Рішення дизайнера про образ: прийняти, відхилити або повернути на перегляд.</summary>
-public sealed class UpdateReferenceOutfitEndpoint(DataContext db, TimeProvider time) : Endpoint<UpdateReferenceOutfitRequest>
+public sealed class UpdateReferenceOutfitEndpoint(DataContext db, TimeProvider time, ReferenceCatalog catalog)
+    : Endpoint<UpdateReferenceOutfitRequest>
 {
     public override void Configure()
     {
@@ -252,6 +256,7 @@ public sealed class UpdateReferenceOutfitEndpoint(DataContext db, TimeProvider t
         outfit.Status = req.Status;
         outfit.ReviewedAt = time.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);
+        catalog.Invalidate();
         await Send.NoContentAsync(ct);
     }
 }
@@ -268,7 +273,7 @@ public sealed class UpdateReferenceItemRequest
 }
 
 /// <summary>Правка слота й типу речі. Після зміни слота статус образу перераховується, поки образ не рішено.</summary>
-public sealed class UpdateReferenceItemEndpoint(DataContext db) : Endpoint<UpdateReferenceItemRequest>
+public sealed class UpdateReferenceItemEndpoint(DataContext db, ReferenceCatalog catalog) : Endpoint<UpdateReferenceItemRequest>
 {
     public override void Configure()
     {
@@ -304,6 +309,7 @@ public sealed class UpdateReferenceItemEndpoint(DataContext db) : Endpoint<Updat
         }
 
         await db.SaveChangesAsync(ct);
+        catalog.Invalidate();
         await Send.OkAsync(ReferenceItemMapper.ToView(item), ct);
     }
 
@@ -323,7 +329,7 @@ public sealed class DeleteReferenceItemRequest
 }
 
 /// <summary>Прибирає зайву річ з образу (наприклад, помилкове виявлення на фоні).</summary>
-public sealed class DeleteReferenceItemEndpoint(DataContext db) : Endpoint<DeleteReferenceItemRequest>
+public sealed class DeleteReferenceItemEndpoint(DataContext db, ReferenceCatalog catalog) : Endpoint<DeleteReferenceItemRequest>
 {
     public override void Configure()
     {
@@ -346,6 +352,7 @@ public sealed class DeleteReferenceItemEndpoint(DataContext db) : Endpoint<Delet
         db.ReferenceItems.Remove(item);
         UpdateReferenceItemEndpoint.RecomputeStatusIfPending(outfit, outfit.Items.Where(i => i.Id != item.Id));
         await db.SaveChangesAsync(ct);
+        catalog.Invalidate();
         await Send.NoContentAsync(ct);
     }
 }

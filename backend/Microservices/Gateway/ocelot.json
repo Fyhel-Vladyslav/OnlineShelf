@@ -296,6 +296,18 @@
       ]
     },
     {
+      "UpstreamPathTemplate": "/offers/suggestions",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/offers/suggestions",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "outfitofferservice",
+          "Port": 8080
+        }
+      ]
+    },
+    {
       "UpstreamPathTemplate": "/offers/get-weather",
       "UpstreamHttpMethod": [ "GET" ],
       "DownstreamPathTemplate": "/offers/get-weather",

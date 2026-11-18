@@ -8,17 +8,18 @@ import { getGenerateErrorMessages, useGenerateOutfits } from '@/hooks/offers/use
 import { useNotification } from '@/notification/useNotification';
 import ContextStep, { type GeoStatus } from './components/ContextStep';
 import ItemPickerStep from './components/ItemPickerStep';
+import GapSuggestions from './components/GapSuggestions';
 import OutfitResults from './components/OutfitResults';
 import type { Coords } from './outfitPresentation';
 import styles from './OutfitOfferPage.module.css';
 import { pageTheme } from './outfitTheme';
 
-const { Title, Text } = Typography;
+const { Title } = Typography;
 
 const STEP_CONTEXT = 0;
 const STEP_INCLUDE = 1;
 const STEP_EXCLUDE = 2;
-const STEP_REFERENCE = 3; // бекенд поки не підтримує
+const STEP_REFERENCE = 3; // поради Gap Analysis за схваленими еталонами дизайнера
 const STEP_RESULTS = 4;
 
 const toggleId = (ids: string[], id: string) =>
@@ -103,7 +104,7 @@ const OutfitOfferPage: React.FC = () => {
     { title: 'Context', description: 'Погода, сезон' },
     { title: 'Include', description: includeIds.length ? `Обрано: ${includeIds.length}` : 'Обов\'язкові речі' },
     { title: 'Exclude', description: excludeIds.length ? `Обрано: ${excludeIds.length}` : 'Небажані речі' },
-    { title: 'Reference', description: 'скоро', disabled: true },
+    { title: 'Чого бракує', description: 'Поради з еталонів' },
     { title: 'Результати', disabled: !hasResult },
   ];
 
@@ -160,7 +161,7 @@ const OutfitOfferPage: React.FC = () => {
         />
       )}
 
-      {step === STEP_REFERENCE && <Text type="secondary">Цей крок буде доступний згодом.</Text>}
+      {step === STEP_REFERENCE && <GapSuggestions userId={authService.getUserId()} topN={topN} />}
 
       {step === STEP_RESULTS && generate.data && (
         <OutfitResults result={generate.data} isPending={generate.isPending} onRegenerate={handleRegenerate} />

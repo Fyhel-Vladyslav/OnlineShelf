@@ -10,6 +10,7 @@ using OutfitOfferService.src.OutfitOfferService.Host.Features.GetWeather;
 using OutfitOfferService.src.OutfitOfferService.Host.Features.Services;
 using OutfitOfferService.src.OutfitOfferService.Host.Services.Grpc;
 using OutfitOfferService.src.OutfitOfferService.Host.Services.OutfitGeneration;
+using OutfitOfferService.src.OutfitOfferService.Host.Services.Suggestions;
 using NetworkClient = OutfitNetworkService.Protos.OutfitNetworkService.OutfitNetworkServiceClient;
 using WardrobeClient = ShelfsService.Protos.Wardrobe.WardrobeClient;
 
@@ -72,6 +73,11 @@ namespace OutfitOfferService.Extentions
             services.AddScoped<ReferencePhotoProcessor>();
             services.AddScoped<ReferencePhotoIntake>();
             services.AddHostedService<ReferencePhotoWorker>();
+
+            // Gap Analysis: кеш схвалених еталонів у пам'яті і сервіс порад
+            services.Configure<GapAnalysisOptions>(configuration.GetSection(GapAnalysisOptions.SectionName));
+            services.AddSingleton<ReferenceCatalog>();
+            services.AddScoped<GapSuggestionService>();
 
             services.AddFastEndpoints();
 
