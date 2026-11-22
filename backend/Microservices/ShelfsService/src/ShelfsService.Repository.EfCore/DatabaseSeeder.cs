@@ -104,159 +104,175 @@ public static class DatabaseSeeder
             return;
 
         db.AttributesValues.AddRange(
-        /// Types
+        /// Types (значення збігаються з класами детектора в ParseImageService/classes.json і з довідником у БД)
             new AttributesValue
             {
                 AttributeKey = 1,
-                AttributeValue = "TShirt",
+                AttributeValue = "shirt",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 2,
-                AttributeValue = "Shirt",
+                AttributeValue = "top, t-shirt, sweatshirt",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 3,
-                AttributeValue = "Blouse",
+                AttributeValue = "sweater",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 4,
-                AttributeValue = "Sweater",
+                AttributeValue = "cardigan",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 5,
-                AttributeValue = "Hoodie",
+                AttributeValue = "jacket",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 6,
-                AttributeValue = "Jacket",
+                AttributeValue = "vest",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 7,
-                AttributeValue = "Coat",
+                AttributeValue = "pants",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 8,
-                AttributeValue = "Pants",
+                AttributeValue = "shorts",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 9,
-                AttributeValue = "Trousers",
+                AttributeValue = "skirt",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 10,
-                AttributeValue = "Shorts",
+                AttributeValue = "coat",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 11,
-                AttributeValue = "Skirt",
+                AttributeValue = "dress",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 12,
-                AttributeValue = "Dress",
+                AttributeValue = "jumpsuit",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 13,
-                AttributeValue = "Sneakers",
+                AttributeValue = "cape",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 14,
-                AttributeValue = "Boots",
+                AttributeValue = "glasses",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 15,
-                AttributeValue = "Slippers",
+                AttributeValue = "hat",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 16,
-                AttributeValue = "Formal Shoes",
+                AttributeValue = "headband, head covering, hair accessory",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 17,
-                AttributeValue = "Hat",
+                AttributeValue = "tie",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 18,
-                AttributeValue = "Cap",
+                AttributeValue = "glove",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 19,
-                AttributeValue = "Scarf",
+                AttributeValue = "watch",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 20,
-                AttributeValue = "Gloves",
+                AttributeValue = "belt",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 21,
-                AttributeValue = "Slippers",
+                AttributeValue = "tights, stockings",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 22,
-                AttributeValue = "Belt",
+                AttributeValue = "sock",
                 AttributeId = 3
             },
-
             new AttributesValue
             {
                 AttributeKey = 23,
-                AttributeValue = "Tie",
+                AttributeValue = "shoe",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 24,
-                AttributeValue = "Sunglasses",
+                AttributeValue = "hood",
                 AttributeId = 3
             },
             new AttributesValue
             {
                 AttributeKey = 25,
-                AttributeValue = "Watch",
+                AttributeValue = "scarf",
                 AttributeId = 3
             },
-
+            new AttributesValue
+            {
+                AttributeKey = 26,
+                AttributeValue = "bow",
+                AttributeId = 3
+            },
+            new AttributesValue
+            {
+                AttributeKey = 27,
+                AttributeValue = "flower",
+                AttributeId = 3
+            },
+            new AttributesValue
+            {
+                AttributeKey = 28,
+                AttributeValue = "ruffle",
+                AttributeId = 3
+            },
 
             /// Seasons
             

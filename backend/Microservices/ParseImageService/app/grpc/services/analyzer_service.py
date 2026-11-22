@@ -7,6 +7,7 @@ import numpy as np
 import app.grpc.generated.parse_image_pb2 as pb2
 import app.grpc.generated.parse_image_pb2_grpc as pb2_grpc
 
+from app.core.season_rules import season_values_for_type
 from app.models.clothing_detector.clothing_detector import ClothingDetector
 from app.models.color_detector.color_detector import ColorDetector
 from app.models.material_detector.material_detector import MODEL_NAME, MaterialDetector
@@ -15,20 +16,14 @@ from app.models.pattern_detector.pattern_detector import PatternDetector
 from app.models.type_classifier.type_classifier import TypeClassifier
 from app.models.visual_embedder.visual_embedder import VisualEmbedder
 
-# Мапимо нові класи з твого датасету на базові сезони для .NET довідника
-SUMMER_CLASSES = {
-    "shorts", "t-shirt", "short_sleeve_top", "sling", 
-    "skirt", "short_sleeve_dress", "sling_dress", "vest"
-}
-
 ATTRIBUTES_UNAVAILABLE = "Помилка: Не вдалося завантажити довідники атрибутів з ShelfService. Сервіс недоступний."
 
 class ClothingAnalyzerService(pb2_grpc.ClothingAnalyzerServicer):
     def __init__(self, attributes_client):
         self.detector = ClothingDetector()
         self.color_detector = ColorDetector()
-        self.pattern_detector = PatternDetector()
         self.material_detector = MaterialDetector()
+        self.pattern_detector = PatternDetector(self.material_detector.model, self.material_detector.processor)
         self.embedder = VisualEmbedder(
             self.material_detector.model,
             self.material_detector.processor,
@@ -159,9 +154,11 @@ class ClothingAnalyzerService(pb2_grpc.ClothingAnalyzerServicer):
         if not final_type_id:
             print(f"⚠️ Попередження: Тип '{class_name}' відсутній у базі даних .NET. Потрібно додати сеед.")
 
-        # Оновлена логіка визначення сезону під твій новий датасет
-        detected_season_text = "summer" if class_name in SUMMER_CLASSES else "winter"
-        final_season_id = self.attr_client.get_key_by_value("Season", detected_season_text)
+        # Сезон лише для явно сезонних типів; решта 0 (всесезонна), див. app/core/season_rules.py
+        final_season_id = next(
+            (key for key in (self.attr_client.get_key_by_value("Season", value)
+                             for value in season_values_for_type(class_name)) if key),
+            0)
 
         print(f"✅ Успішно розпізнано: {class_name} ({material_text}, {pattern_text})")
         return pb2.ClothingAttributes(

@@ -26,8 +26,11 @@ public sealed class GapAnalysisOptions
     /// <summary>Скільки кандидатів віддаємо скорерові моделі; решта відкидається без оцінки.</summary>
     public int MaxCandidatesToScore { get; set; } = 50;
 
-    /// <summary>Як довго тримати кеш еталонів у пам'яті до перечитування з БД.</summary>
-    public int CatalogCacheSeconds { get; set; } = 60;
+    /// <summary>
+    /// Як довго тримати кеш еталонів у пам'яті до перечитування з БД. Кеш використовують також генерація образів,
+    /// тож перечитування не має падати в запит користувача часто; після правок огляду кеш скидається одразу.
+    /// </summary>
+    public int CatalogCacheSeconds { get; set; } = 300;
 }
 
 /// <summary>Річ гардероба, що збіглася з річчю еталону.</summary>

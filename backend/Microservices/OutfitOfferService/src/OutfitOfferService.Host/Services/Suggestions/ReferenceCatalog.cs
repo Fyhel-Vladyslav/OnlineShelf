@@ -80,6 +80,7 @@ public sealed class ReferenceCatalog(
                 i.ColorMain,
                 i.ColorSecond,
                 new PhotoBox(i.BoxX1, i.BoxY1, i.BoxX2, i.BoxY2),
-                i.Embedding)).ToList())).ToList();
+                // Нормуємо один раз: косинус і бонус схожості тоді рахуються скалярним добутком
+                Vectors.Normalize(i.Embedding))).ToList())).ToList();
     }
 }

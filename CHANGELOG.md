@@ -3,6 +3,20 @@
 Один рядок на кожну тематичну зміну в коді, нові записи зверху в поточній даті.
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
+## 2026-11-22
+- Added zero-shot pattern detection with FashionCLIP and a solid-color prior instead of the constant "plain" stub (ParseImageService pattern_detector.py)
+- Changed season of parsed items to be set only for clearly seasonal types (shorts, skirt → mid summer; coat, sweater, cardigan, glove, scarf, cape → mid winter), others stay all-season 0 (ParseImageService season_rules.py, analyzer_service.py)
+- Added unit tests of season and pattern rules (ParseImageService tests/test_attribute_rules.py)
+- Fixed DatabaseSeeder type list to match detector classes and the live Type dictionary (ShelfsService DatabaseSeeder)
+- Added 200-photo queue check result to the plan: 201 photos Done in 923 s without errors (PLAN_04)
+- Added scale test of reference bonus: 50 candidates × 1000 references in about 100 ms (OutfitOfferService.Tests ReferenceBonusScaleTests)
+
+## 2026-11-21
+- Added designer reference bonus to outfit ranking: final score × (1 + β × similarity to approved reference outfits), β = 0.05, applied before top-N selection (OutfitOfferService OutfitGeneration BeamSearchOutfitGenerator, ReferenceBonus)
+- Added batched similarity of outfits to approved reference outfits with SIMD dot product on normalized embeddings (OutfitOfferService Suggestions ReferenceBonus, Vectors)
+- Changed reference catalog to store normalized embeddings and cache for 300 s (OutfitOfferService ReferenceCatalog, GapAnalysisOptions)
+- Added unit tests of reference similarity, batch consistency and bonus math (OutfitOfferService.Tests ReferenceBonusTests)
+
 ## 2026-11-18
 - Added Gap Analysis: GET /offers/suggestions matches wardrobe items to approved reference outfits by cosine similarity and returns missing items (OutfitOfferService Host/Services/Suggestions)
 - Added in-memory cache of approved reference outfits, invalidated on designer review changes (OutfitOfferService ReferenceCatalog)
