@@ -1,7 +1,7 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { ConfigProvider } from 'antd';
 import { StrictMode } from 'react';
 import Layout from './components/Layout/Layout';
-import HomePage from './pages/home/HomePage';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import SettingsPage from './pages/settings/SettingsPage';
@@ -16,14 +16,39 @@ import { ProtectedRoute } from './components/ProtectedRoute/ProtectedRoute';
 import OutfitOfferPage from './pages/outfits/OutfitOfferPage';
 import DesignerPage from './pages/designer/DesignerPage';
 
+// Єдина тема antd для всього застосунку (вкладені ConfigProvider на сторінках її доповнюють)
+const appTheme = {
+  token: {
+    colorPrimary: '#7c8cff',
+    borderRadius: 10,
+    fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif",
+  },
+  components: {
+    // Звичайні кнопки на темному фоні сайту: темна поверхня замість білої
+    Button: {
+      defaultBg: '#262a32',
+      defaultColor: 'rgba(255, 255, 255, 0.9)',
+      defaultBorderColor: 'rgba(255, 255, 255, 0.18)',
+      defaultHoverBg: '#30353f',
+      defaultHoverColor: '#ffffff',
+      defaultHoverBorderColor: '#7c8cff',
+      defaultActiveBg: '#30353f',
+      textTextColor: 'rgba(255, 255, 255, 0.7)',
+      textTextHoverColor: '#ffffff',
+      textHoverBg: 'rgba(255, 255, 255, 0.08)',
+    },
+  },
+};
+
 function App() {
   return (
     <StrictMode>
+      <ConfigProvider theme={appTheme}>
       <NotificationRoot />
       <Router>
         <Layout>
           <Routes>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<Navigate to="/shelfs" replace />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
         
@@ -54,6 +79,7 @@ function App() {
           </Routes>
         </Layout>
       </Router>
+      </ConfigProvider>
     </StrictMode>
   );
 }

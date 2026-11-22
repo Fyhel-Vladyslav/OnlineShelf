@@ -3,20 +3,20 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: var(--page-pad);
 }
 
 .item-edit-page h1 {
   margin-bottom: 24px;
-  color: #1890ff;
+  color: var(--text);
   text-align: center;
 }
 
 .item-edit-page .ant-form {
   background: #fff;
   padding: 24px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
   width: 100%;
   max-width: 600px;
 }
@@ -67,3 +67,9 @@
   justify-content: center;
 }
 
+
+@media (max-width: 640px) {
+  .item-edit-page .ant-form {
+    padding: 16px;
+  }
+}

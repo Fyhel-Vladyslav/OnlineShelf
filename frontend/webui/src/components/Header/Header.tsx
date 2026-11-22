@@ -1,45 +1,113 @@
-import React from 'react';
-import { Button } from 'antd';
-import { LoginOutlined, SettingOutlined, SkinOutlined, UserOutlined } from '@ant-design/icons';
+import React, { useEffect, useState } from 'react';
+import { Drawer } from 'antd';
+import {
+  AppstoreOutlined,
+  CloseOutlined,
+  LoginOutlined,
+  MenuOutlined,
+  SettingOutlined,
+  SkinOutlined,
+  TeamOutlined,
+  ThunderboltOutlined,
+} from '@ant-design/icons';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { getUserRoles } from '@/hooks/jwtauth/getUserRoles';
 import './Header.css';
-import { useNavigate } from "react-router-dom";
-import { getUserRoles } from "@/hooks/jwtauth/getUserRoles";
 
+interface NavItem {
+  to: string;
+  label: string;
+  icon: React.ReactNode;
+}
 
 const Header: React.FC = () => {
-  const navigate = useNavigate();
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+
   // TODO: Replace with actual admin role check from authentication context
   const isAdmin = true; // Placeholder for admin user check
   // Посилання для дизайнера лише для ролі Designer. Ролі читаємо з токена напряму: AuthProvider ще не підключено
-  const isDesigner = getUserRoles().includes("Designer");
+  const isDesigner = getUserRoles().includes('Designer');
+
+  // Закриваємо мобільне меню після переходу на іншу сторінку
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  const mainLinks: NavItem[] = [
+    { to: '/shelfs', label: 'Wardrobe', icon: <AppstoreOutlined /> },
+    { to: '/outfits', label: 'Outfits', icon: <ThunderboltOutlined /> },
+    ...(isDesigner ? [{ to: '/designer', label: 'Designer', icon: <SkinOutlined /> }] : []),
+    ...(isAdmin ? [{ to: '/user-management', label: 'Users', icon: <TeamOutlined /> }] : []),
+  ];
+
+  const accountLinks: NavItem[] = [
+    { to: '/settings', label: 'Settings', icon: <SettingOutlined /> },
+    { to: '/login', label: 'Login', icon: <LoginOutlined /> },
+  ];
+
+  const renderLink = (item: NavItem) => (
+    <NavLink
+      key={item.to}
+      to={item.to}
+      className={({ isActive }) => `nav-link${isActive ? ' nav-link-active' : ''}`}
+    >
+      <span className="nav-link-icon">{item.icon}</span>
+      <span className="nav-link-label">{item.label}</span>
+    </NavLink>
+  );
 
   return (
     <header className="header">
-     <div className="logo"
-        onClick={() => navigate("/")}>
-          <h2>MySite</h2>
+      <div className="header-inner">
+        <Link to="/shelfs" className="brand" aria-label="OnlineShelf — wardrobe">
+          <span className="brand-mark">
+            <SkinOutlined />
+          </span>
+          <span className="brand-name">OnlineShelf</span>
+        </Link>
+
+        {/* Десктопна навігація */}
+        <nav className="nav nav-desktop" aria-label="Main navigation">
+          {mainLinks.map(renderLink)}
+        </nav>
+        <nav className="nav nav-desktop nav-account" aria-label="Account navigation">
+          {accountLinks.map(renderLink)}
+        </nav>
+
+        {/* Кнопка мобільного меню */}
+        <button
+          type="button"
+          className="menu-btn"
+          onClick={() => setMenuOpen(true)}
+          aria-label="Open menu"
+          aria-expanded={menuOpen}
+        >
+          <MenuOutlined />
+        </button>
       </div>
-      <div className="header-right">
-        {isAdmin && (
-          <Button type="link" href="/user-management" icon={<UserOutlined />} >
-            Users
-          </Button>
-        )}
-        {isDesigner && (
-          <Button type="link" href="/designer" icon={<SkinOutlined />} >
-            Designer
-          </Button>
-        )}
-        <Button type="link" href="/outfits" icon={<SkinOutlined />} >
-          Outfits
-        </Button>
-        <Button type="link" href="/login" icon={<LoginOutlined />} >
-          Login
-        </Button>
-        <Button type="link" href="/settings" icon={<SettingOutlined />} >
-          Settings
-        </Button>
-      </div>
+
+      <Drawer
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        placement="right"
+        width="min(86vw, 340px)"
+        closable={false}
+        rootClassName="mobile-menu"
+        styles={{ body: { padding: 0 }, header: { display: 'none' } }}
+      >
+        <div className="drawer-head">
+          <span className="brand-name">Menu</span>
+          <button type="button" className="menu-btn" onClick={() => setMenuOpen(false)} aria-label="Close menu">
+            <CloseOutlined />
+          </button>
+        </div>
+        <nav className="nav nav-drawer" aria-label="Mobile navigation">
+          {mainLinks.map(renderLink)}
+          <div className="drawer-divider" />
+          {accountLinks.map(renderLink)}
+        </nav>
+      </Drawer>
     </header>
   );
 };

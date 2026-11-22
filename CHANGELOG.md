@@ -4,6 +4,11 @@
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
 ## 2026-11-22
+- Removed Home page and its assets; "/" now redirects to the wardrobe page and login redirects there by default (webui App.tsx, pages/home)
+- Changed global styles to a consistent dark theme with design tokens, removed Vite template leftovers (webui index.css, App.css)
+- Changed header to a sticky bar with active-link highlighting, client-side navigation and a mobile burger drawer (webui Header)
+- Changed wardrobe page to a responsive card grid with page title, counters, empty/loading states, fixed bottom delete zone and image drawer (webui ShelfsPage, ShelfComponent, ItemComponent)
+- Changed login, register, settings, user management and edit pages to dark theme and mobile-friendly layout (webui pages CSS)
 - Added zero-shot pattern detection with FashionCLIP and a solid-color prior instead of the constant "plain" stub (ParseImageService pattern_detector.py)
 - Changed season of parsed items to be set only for clearly seasonal types (shorts, skirt → mid summer; coat, sweater, cardigan, glove, scarf, cape → mid winter), others stay all-season 0 (ParseImageService season_rules.py, analyzer_service.py)
 - Added unit tests of season and pattern rules (ParseImageService tests/test_attribute_rules.py)
