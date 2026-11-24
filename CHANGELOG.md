@@ -3,6 +3,12 @@
 Один рядок на кожну тематичну зміну в коді, нові записи зверху в поточній даті.
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
+## 2026-11-24
+- Fixed ShelfsService crash on an empty database: schema, migrations and seed now run before the pipeline is built, because AttributeResolver reads the dictionaries when endpoints are created (ShelfsService Program.cs, DbInitializationExtention)
+- Changed DB initialization from a hosted service to InitializeShelfDatabaseAsync with wait-for-database retry; it now runs in every environment, not only Development (ShelfsService DbInitializationExtention, WebApplicationExtensions, ShelfsExtention)
+- Changed DatabaseSeeder to always seed attribute dictionaries idempotently (missing rows only, real attribute Ids) and keep demo shelves/items for Development only (ShelfsService DatabaseSeeder)
+- Added sandbox test wardrobe generator: garment crops from the ParseImageService training sandbox with photos in ImageService storage, attributes from the real Parse recognition, seed/cleanup SQL (scripts/seed_sandbox_wardrobe.py)
+
 ## 2026-11-22
 - Removed Home page and its assets; "/" now redirects to the wardrobe page and login redirects there by default (webui App.tsx, pages/home)
 - Changed global styles to a consistent dark theme with design tokens, removed Vite template leftovers (webui index.css, App.css)

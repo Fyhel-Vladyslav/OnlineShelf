@@ -57,6 +57,10 @@ Log.Logger = new LoggerConfiguration()
 
     var app = builder.Build();
 
+    // Схема, міграції та довідники мають бути готові до UseShelfsInfrastucture:
+    // AttributeResolver читає довідники з БД одразу при створенні ендпоінтів
+    await app.InitializeShelfDatabaseAsync();
+
     app.UseSerilogRequestLogging();
     app.UseShelfsInfrastucture();
 
