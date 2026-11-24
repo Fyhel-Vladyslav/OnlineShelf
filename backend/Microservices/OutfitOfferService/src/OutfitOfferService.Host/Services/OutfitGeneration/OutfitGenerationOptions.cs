@@ -19,6 +19,18 @@ public sealed class OutfitGenerationOptions
     /// </summary>
     public double DiversityPenalty { get; set; } = 0.9;
 
+    /// <summary>
+    /// β бонусу схожості з еталонами дизайнера (фаза 5): скор множиться на (1 + β × схожість). 0 вимикає бонус.
+    /// Стартове значення з плану; підбирається на реальних схвалених еталонах.
+    /// </summary>
+    public double ReferenceBonusBeta { get; set; } = 0.05;
+
+    /// <summary>
+    /// Скільки найкращих кандидатів за базовим скором отримують бонус. Решта не змінюється: бонус міняє лише
+    /// порядок у верхній частині, а вартість розрахунку зростає з кількістю кандидатів.
+    /// </summary>
+    public int ReferenceBonusTopCandidates { get; set; } = 50;
+
     /// <summary>Прогрівати шлях генерації у фоні після старту, щоб перший запит не платив за холодний старт.</summary>
     public bool WarmupOnStartup { get; set; } = true;
 

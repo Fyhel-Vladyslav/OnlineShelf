@@ -1,12 +1,13 @@
 import grpc
 import io
 import base64
-from PIL import Image
+from PIL import Image, ImageOps
 import numpy as np
 
 import app.grpc.generated.parse_image_pb2 as pb2
 import app.grpc.generated.parse_image_pb2_grpc as pb2_grpc
 
+from app.core.season_rules import season_values_for_type
 from app.models.clothing_detector.clothing_detector import ClothingDetector
 from app.models.color_detector.color_detector import ColorDetector
 from app.models.material_detector.material_detector import MODEL_NAME, MaterialDetector
@@ -15,20 +16,14 @@ from app.models.pattern_detector.pattern_detector import PatternDetector
 from app.models.type_classifier.type_classifier import TypeClassifier
 from app.models.visual_embedder.visual_embedder import VisualEmbedder
 
-# Мапимо нові класи з твого датасету на базові сезони для .NET довідника
-SUMMER_CLASSES = {
-    "shorts", "t-shirt", "short_sleeve_top", "sling", 
-    "skirt", "short_sleeve_dress", "sling_dress", "vest"
-}
-
 ATTRIBUTES_UNAVAILABLE = "Помилка: Не вдалося завантажити довідники атрибутів з ShelfService. Сервіс недоступний."
 
 class ClothingAnalyzerService(pb2_grpc.ClothingAnalyzerServicer):
     def __init__(self, attributes_client):
         self.detector = ClothingDetector()
         self.color_detector = ColorDetector()
-        self.pattern_detector = PatternDetector()
         self.material_detector = MaterialDetector()
+        self.pattern_detector = PatternDetector(self.material_detector.model, self.material_detector.processor)
         self.embedder = VisualEmbedder(
             self.material_detector.model,
             self.material_detector.processor,
@@ -111,9 +106,10 @@ class ClothingAnalyzerService(pb2_grpc.ClothingAnalyzerServicer):
             if not raw_bytes:
                 return pb2.AnalyzeOutfitResponse(success=False, error_message="Empty image data")
 
-            image_np, decode_error = self._decode_image(raw_bytes)
+            image_np, decode_error = self._decode_outfit_image(raw_bytes)
             if decode_error:
                 return pb2.AnalyzeOutfitResponse(success=False, error_message=decode_error)
+            image_height, image_width = image_np.shape[:2]
 
             items = []
             for detection in self.outfit_detector.detect(image_np):
@@ -128,7 +124,9 @@ class ClothingAnalyzerService(pb2_grpc.ClothingAnalyzerServicer):
                     embedding=embedding))
 
             print(f"✅ Образ розібрано: {[item.slot for item in items]}")
-            return pb2.AnalyzeOutfitResponse(success=True, items=items, embedding_model=self.embedder.model_name)
+            return pb2.AnalyzeOutfitResponse(
+                success=True, items=items, embedding_model=self.embedder.model_name,
+                image_width=image_width, image_height=image_height)
 
         except Exception as e:
             print(f"❌ Помилка під час аналізу образу: {e}")
@@ -156,9 +154,11 @@ class ClothingAnalyzerService(pb2_grpc.ClothingAnalyzerServicer):
         if not final_type_id:
             print(f"⚠️ Попередження: Тип '{class_name}' відсутній у базі даних .NET. Потрібно додати сеед.")
 
-        # Оновлена логіка визначення сезону під твій новий датасет
-        detected_season_text = "summer" if class_name in SUMMER_CLASSES else "winter"
-        final_season_id = self.attr_client.get_key_by_value("Season", detected_season_text)
+        # Сезон лише для явно сезонних типів; решта 0 (всесезонна), див. app/core/season_rules.py
+        final_season_id = next(
+            (key for key in (self.attr_client.get_key_by_value("Season", value)
+                             for value in season_values_for_type(class_name)) if key),
+            0)
 
         print(f"✅ Успішно розпізнано: {class_name} ({material_text}, {pattern_text})")
         return pb2.ClothingAttributes(
@@ -170,6 +170,21 @@ class ClothingAnalyzerService(pb2_grpc.ClothingAnalyzerServicer):
             attribute_material=final_material_id,
             confidence=confidence
         )
+
+    @staticmethod
+    def _decode_outfit_image(raw_bytes):
+        """Фото образу з телефона: лише JPEG, PNG, WebP, з поворотом за EXIF, щоб рамки збігалися з фото на екрані.
+
+        Повертає (image_np RGB, None) або (None, текст помилки). Base64 тут не підтримується: дизайнер завантажує файли.
+        """
+        is_webp = raw_bytes.startswith(b"RIFF") and raw_bytes[8:12] == b"WEBP"
+        if not (is_webp or raw_bytes.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n"))):
+            return None, "Непідтримуваний формат фото: потрібні JPEG, PNG або WebP"
+        try:
+            image = ImageOps.exif_transpose(Image.open(io.BytesIO(raw_bytes))).convert("RGB")
+            return np.array(image), None
+        except Exception as img_err:
+            return None, f"Помилка структури файлу зображення (Pillow): {str(img_err)}"
 
     @staticmethod
     def _decode_image(raw_bytes):

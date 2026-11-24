@@ -3,6 +3,59 @@
 Один рядок на кожну тематичну зміну в коді, нові записи зверху в поточній даті.
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
+## 2026-11-24
+- Fixed ShelfsService crash on an empty database: schema, migrations and seed now run before the pipeline is built, because AttributeResolver reads the dictionaries when endpoints are created (ShelfsService Program.cs, DbInitializationExtention)
+- Changed DB initialization from a hosted service to InitializeShelfDatabaseAsync with wait-for-database retry; it now runs in every environment, not only Development (ShelfsService DbInitializationExtention, WebApplicationExtensions, ShelfsExtention)
+- Changed DatabaseSeeder to always seed attribute dictionaries idempotently (missing rows only, real attribute Ids) and keep demo shelves/items for Development only (ShelfsService DatabaseSeeder)
+- Added sandbox test wardrobe generator: garment crops from the ParseImageService training sandbox with photos in ImageService storage, attributes from the real Parse recognition, seed/cleanup SQL (scripts/seed_sandbox_wardrobe.py)
+
+## 2026-11-22
+- Removed Home page and its assets; "/" now redirects to the wardrobe page and login redirects there by default (webui App.tsx, pages/home)
+- Changed global styles to a consistent dark theme with design tokens, removed Vite template leftovers (webui index.css, App.css)
+- Changed header to a sticky bar with active-link highlighting, client-side navigation and a mobile burger drawer (webui Header)
+- Changed wardrobe page to a responsive card grid with page title, counters, empty/loading states, fixed bottom delete zone and image drawer (webui ShelfsPage, ShelfComponent, ItemComponent)
+- Changed login, register, settings, user management and edit pages to dark theme and mobile-friendly layout (webui pages CSS)
+- Added zero-shot pattern detection with FashionCLIP and a solid-color prior instead of the constant "plain" stub (ParseImageService pattern_detector.py)
+- Changed season of parsed items to be set only for clearly seasonal types (shorts, skirt → mid summer; coat, sweater, cardigan, glove, scarf, cape → mid winter), others stay all-season 0 (ParseImageService season_rules.py, analyzer_service.py)
+- Added unit tests of season and pattern rules (ParseImageService tests/test_attribute_rules.py)
+- Fixed DatabaseSeeder type list to match detector classes and the live Type dictionary (ShelfsService DatabaseSeeder)
+- Added 200-photo queue check result to the plan: 201 photos Done in 923 s without errors (PLAN_04)
+- Added scale test of reference bonus: 50 candidates × 1000 references in about 100 ms (OutfitOfferService.Tests ReferenceBonusScaleTests)
+
+## 2026-11-21
+- Added designer reference bonus to outfit ranking: final score × (1 + β × similarity to approved reference outfits), β = 0.05, applied before top-N selection (OutfitOfferService OutfitGeneration BeamSearchOutfitGenerator, ReferenceBonus)
+- Added batched similarity of outfits to approved reference outfits with SIMD dot product on normalized embeddings (OutfitOfferService Suggestions ReferenceBonus, Vectors)
+- Changed reference catalog to store normalized embeddings and cache for 300 s (OutfitOfferService ReferenceCatalog, GapAnalysisOptions)
+- Added unit tests of reference similarity, batch consistency and bonus math (OutfitOfferService.Tests ReferenceBonusTests)
+
+## 2026-11-18
+- Added Gap Analysis: GET /offers/suggestions matches wardrobe items to approved reference outfits by cosine similarity and returns missing items (OutfitOfferService Host/Services/Suggestions)
+- Added in-memory cache of approved reference outfits, invalidated on designer review changes (OutfitOfferService ReferenceCatalog)
+- Added Gateway route /offers/suggestions (ocelot.json)
+- Added unit tests of gap matching and cosine similarity (OutfitOfferService.Tests GapAnalyzerTests)
+- Added step «Чого бракує» with suggestion cards and missing-item boxes on /outfits (webui pages/outfits/components/GapSuggestions.tsx)
+- Added designer page /designer with upload (4 parallel requests), batches and review tabs (webui pages/designer)
+- Added Designer link in Header for users with the Designer role (webui Header)
+- Added API client and react-query hooks for reference batches, photos and review actions (webui api/offers/referenceApi.ts, hooks/offers/useReference.ts)
+- Added outfit status filter and photo status filter for batch photos (OutfitOfferService Features/Reference)
+- Added GET batches with photo and outfit status counts and GET batch photos with outfit status filter and paging (OutfitOfferService Features/Reference)
+- Added approve-ready for all Ready outfits of a batch and retry for Failed photos (OutfitOfferService Features/Reference)
+- Added PATCH outfit status and PATCH/DELETE reference item with outfit status recomputed while pending (OutfitOfferService Features/Reference)
+- Added unit tests of outfit status recomputation after review (OutfitOfferService.Tests ReviewStatusTests)
+- Fixed docker-compose dependency cycle by removing parseimageservice from outfitofferservice depends_on (docker-compose.yml)
+- Added Docker check of the reference photo queue with duplicate, invalid file, EXIF and status summary (scripts/test_reference_queue.ps1)
+- Added unit tests of the reference photo queue processor, outfit completeness and upload format check (OutfitOfferService.Tests ReferencePhotoProcessorTests)
+- Added Gateway route /offers/reference/{everything} and compose settings for OutfitOfferService DB, ImageService and Parse (ocelot.json, docker-compose.yml)
+- Added POST /offers/reference/batches and /batches/{BatchId}/photos with SHA-256 duplicate check and JPEG/PNG/WebP validation (OutfitOfferService Features/Reference, ReferencePhotoIntake)
+- Added gRPC clients for ImageService photo storage and ParseImageService AnalyzeOutfit (OutfitOfferService GrpcReferenceImageStore, GrpcOutfitPhotoAnalyzer)
+- Added Postgres queue of reference photos with FOR UPDATE SKIP LOCKED claim, lock expiry, retries 30 s/2 min/10 min and BackgroundService worker (OutfitOfferService ReferencePhotoRepository, ReferencePhotoProcessor, ReferencePhotoWorker)
+- Added reference outfit entities, schema outfit_offer_service and InitialReferenceOutfits migration applied on startup (OutfitOfferService DataContext, Migrations)
+- Removed unused OutfitGenerationRequest DbSet and TrainingCollection/TrainingItemsSet entities replaced by reference entities (OutfitOfferService)
+- Changed gRPC receive limit to 32 MB for designer photos (ImageService Program.cs)
+- Changed AnalyzeOutfit to accept only JPEG/PNG/WebP and apply EXIF orientation (ParseImageService analyzer_service)
+- Changed proto to return image_width and image_height in AnalyzeOutfitResponse (parse-image.proto, regenerated pb2)
+- Added evaluation of the compatibility scorer on crops from photos of people with domain-shift controls (ml/outfit_scorer/src/eval_reference.py)
+
 ## 2026-11-01
 - Added AnalyzeOutfit gRPC method returning every item of a whole-outfit photo (ParseImageService parse-image.proto, analyzer_service)
 - Added OutfitDetector on Conditional DETR and FashionCLIP TypeClassifier for items on people (ParseImageService)

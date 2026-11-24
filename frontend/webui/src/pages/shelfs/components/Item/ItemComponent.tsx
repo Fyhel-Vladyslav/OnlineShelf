@@ -18,10 +18,7 @@ interface ItemProps {
     });
     // smallImage — ім'я файлу, саму картинку тягнемо через ImageService
     const { data: imageUrl } = useImage(item.smallImage || undefined);
-    // const handleClick = (e: React.MouseEvent) => {
-      const handleClick = () => {  
-    console.log("da");
-      
+    const handleClick = () => {
       // Якщо під час кліку ми почали тягнути, dnd-kit зазвичай зупинить подію.
       // Переходимо на сторінку айтема
       navigate(`/item-edit/${item.id}`);
@@ -32,11 +29,10 @@ interface ItemProps {
         {...(!isOverlay ? listeners : {})}
         {...(!isOverlay ? attributes : {})}
         onClick={handleClick}
-        className={styles.itemContainer}
+        className={`${styles.itemContainer} ${isOverlay ? styles.itemOverlay : ''}`}
         style={{
           opacity: !isOverlay && isDragging ? 0 : 1,
-          cursor: isOverlay ? 'grabbing' : 'grab',
-          backgroundColor: 'white',
+          cursor: isOverlay ? 'grabbing' : 'pointer',
         }}
       >
         <div className={styles.imageWrapper}>

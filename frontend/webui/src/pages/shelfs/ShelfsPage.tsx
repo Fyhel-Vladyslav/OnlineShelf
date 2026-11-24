@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import styles from './ShelfsPage.module.css';
 import type { CreateShelfDto, ShelfsDto, UpdateShelfDto } from '@/api/shelfs/shelfsApi';
 import Shelf from './components/Shelf/ShelfComponent';
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
 import Item from './components/Item/ItemComponent';
-import { Button} from 'antd';
-import { CheckSquareFilled } from '@ant-design/icons';
+import { Button, Drawer, Empty, Spin } from 'antd';
+import { CheckSquareFilled, PictureOutlined, PlusOutlined } from '@ant-design/icons';
 
 
 import { useShelfs } from '@/hooks/shelfs/useShelfs';
@@ -58,15 +58,11 @@ const ShelfsPage: React.FC = () => {
   // State to manage the declarative delete confirmation modal
   const [shelfToDelete, setShelfToDelete] = useState<string | null>(null);
 
-  // Sidebar state (collapsed by default)
+  // Панель із зображенням (висувна, закрита за замовчуванням)
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Selected image in sidebar (for future save action)
   const [selectedImage, setSelectedImage] = useState<File | undefined>();
-
-  const toggleSidebar = () => {
-    setIsSidebarOpen(prev => !prev);
-  };
 
   // Placeholder for future save-image action
   const handleSaveImage = () => {
@@ -82,6 +78,12 @@ const ShelfsPage: React.FC = () => {
   const deleteItem = useDeleteItem();
   const deleteShelf = useDeleteShelf();
   const navigate = useNavigate();
+
+  // Помилку завантаження показуємо через сповіщення (не з тіла рендеру)
+  useEffect(() => {
+    if (error) notify({ text: error.message, time: 3000 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
 
   const sensors = useSensors(
     useSensor(MouseSensor, {
@@ -286,11 +288,22 @@ const ShelfsPage: React.FC = () => {
     setActiveType(null);
   };
 
-  if (isLoading) return <div>Loading...</div>;
-  if (error) {
-    notify({ text: error.message, time: 3000 });
-    return <div>Error loading shelfs</div>;
+  if (isLoading) {
+    return (
+      <div className={styles.stateBox}>
+        <Spin size="large" />
+      </div>
+    );
   }
+  if (error) {
+    return (
+      <div className={styles.stateBox}>
+        <Empty description={<span className={styles.stateText}>Error loading shelfs</span>} />
+      </div>
+    );
+  }
+
+  const totalItems = shelfsData.reduce((sum, sh) => sum + sh.items.length, 0);
 
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
@@ -300,70 +313,76 @@ const ShelfsPage: React.FC = () => {
         )}
       </DragOverlay>
 
-      <div className={styles.pageWrapper} style={{ '--sidebar-w': isSidebarOpen ? 'clamp(200px, 20%, 300px)' : '0px', '--sidebar-opacity': isSidebarOpen ? '1' : '0' } as React.CSSProperties}>
-        {/* Left Sidebar */}
-        <aside className={styles.sidebar}>
-          <div className={styles.sidebarInner}>
-            <ImageShow
-              value={selectedImage}
-              onChange={setSelectedImage}
-            />
-            <Button 
-              icon={<CheckSquareFilled />} 
-              onClick={handleSaveImage}
-              disabled={isSaveDisabled}
-              style={{ 
-                flex: '1 1 200px',
-                backgroundColor: isSaveDisabled ? '#aaaaaa' : '#f5f5f5',
-                color: isSaveDisabled ? '#ffffff' : '#4a7a4a',
-                opacity: isSaveDisabled ? 0.5 : 1,
-                height: '40px', 
-                fontSize: '16px', 
-                borderRadius: '8px', 
-                width: '100%',
-                marginTop: '20px',
-                borderColor: isSaveDisabled ? '#aaaaaa' : undefined,
-                cursor: isSaveDisabled ? 'not-allowed' : 'pointer'
-              }}
-              >Зберегти
+      <div className={styles.pageWrapper}>
+        <header className={styles.controls}>
+          <div className={styles.titleBlock}>
+            <h1 className={styles.pageTitle}>My wardrobe</h1>
+            <span className={styles.summary}>
+              {shelfsData.length} {shelfsData.length === 1 ? 'shelf' : 'shelves'} · {totalItems} {totalItems === 1 ? 'item' : 'items'}
+            </span>
+          </div>
+          <div className={styles.actions}>
+            <Button
+              size="large"
+              icon={<PictureOutlined />}
+              onClick={() => setIsSidebarOpen(true)}
+              aria-label="Open image panel"
+              className={styles.iconOnlyOnMobile}
+            >
+              <span className={styles.actionLabel}>Photo</span>
+            </Button>
+            <Button size="large" onClick={(e) => { e.currentTarget.blur(); handleCreateShelfClick(); }}>
+              <PlusOutlined /> Shelf
+            </Button>
+            <Button type="primary" size="large" onClick={(e) => { e.currentTarget.blur(); handleCreateItemClick(); }}>
+              <PlusOutlined /> Item
             </Button>
           </div>
-        </aside>
+        </header>
 
-        {/* Hamburger Toggle Button */}
-        <button
-          className={styles.hamburgerBtn}
-          onClick={toggleSidebar}
-          aria-label={isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-        >
-          {isSidebarOpen ? '✕' : '☰'}
-        </button>
-
-        {/* Main Content Area */}
-        <div className={styles.mainArea}>
-          <header className={styles.controls}>
-            <div>
-              <span>order by :</span>
-              <button className={styles.filterBtn}>shelves</button>
-              <button className={styles.filterBtn}>items</button>
-            </div>
-            <div style={{display: 'flex', float: 'right'}}>
-              <button className={styles.filterBtn} onClick={(e) => { e.currentTarget.blur(); handleCreateShelfClick(); }}>Create new shelf</button>
-              <button className={styles.filterBtn} onClick={(e) => { e.currentTarget.blur(); handleCreateItemClick(); }}>Create item</button>
-            </div>
-          </header>
-
+        {shelfsData.length === 0 ? (
+          <div className={styles.stateBox}>
+            <Empty description={<span className={styles.stateText}>Your wardrobe is empty. Start by creating a shelf.</span>}>
+              <Button type="primary" onClick={handleCreateShelfClick}>Create shelf</Button>
+            </Empty>
+          </div>
+        ) : (
           <main className={styles.gridContainer}>
             {shelfsData.map((shelf) => (
               <Shelf key={shelf.id} shelf={shelf} setSelectedShelf={setSelectedShelf} setName={setNewName} setIsModalVisible={setIsModalVisible} />
             ))}
           </main>
-        
-          {isDragging && (
-            <DeleteZone id="delete-zone" />
-          )}
-        </div>
+        )}
+
+        {isDragging && (
+          <DeleteZone id="delete-zone" />
+        )}
       </div>
+
+      {/* Панель із зображенням: на смартфоні майже на весь екран */}
+      <Drawer
+        open={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+        placement="left"
+        width="min(92vw, 360px)"
+        title="Image"
+      >
+        <ImageShow
+          value={selectedImage}
+          onChange={setSelectedImage}
+        />
+        <Button
+          icon={<CheckSquareFilled />}
+          onClick={handleSaveImage}
+          disabled={isSaveDisabled}
+          type="primary"
+          size="large"
+          block
+          style={{ marginTop: 20 }}
+        >
+          Зберегти
+        </Button>
+      </Drawer>
 
       <EditModal
         isModalVisible={isModalVisible}

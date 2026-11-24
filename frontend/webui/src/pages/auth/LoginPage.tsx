@@ -70,7 +70,7 @@ const LoginPage: React.FC = () => {
         signIn.mutate(formData, {
           onSuccess: () => {
             console.log("success");
-            const fromPage = searchParams.get('redirectTo') || '/';
+            const fromPage = searchParams.get('redirectTo') || '/shelfs';
             navigate(fromPage, { replace: true });
           },
           onError: () => {

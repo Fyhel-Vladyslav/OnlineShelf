@@ -1,6 +1,9 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OutfitOfferService.src.OutfitOfferService.Common.Interfaces;
 using OutfitOfferService.src.OutfitOfferService.Common.Models;
+using OutfitOfferService.src.OutfitOfferService.Common.Models.Reference;
+using OutfitOfferService.src.OutfitOfferService.Host.Services.Suggestions;
 
 namespace OutfitOfferService.src.OutfitOfferService.Host.Services.OutfitGeneration;
 
@@ -18,7 +21,11 @@ public interface IOutfitGenerator
 /// (після останнього кроку — усі, щоб відбору топу було з чого обирати різні образи).
 /// Топ відбирається жадібно зі штрафом за повтор речей (DiversityPenalty), а повертається за спаданням скору.
 /// </summary>
-public sealed class BeamSearchOutfitGenerator(IOutfitScorer scorer, IOptions<OutfitGenerationOptions> options) : IOutfitGenerator
+public sealed class BeamSearchOutfitGenerator(
+    IOutfitScorer scorer,
+    IOptions<OutfitGenerationOptions> options,
+    ReferenceCatalog? catalog = null,
+    ILogger<BeamSearchOutfitGenerator>? logger = null) : IOutfitGenerator
 {
     private static readonly OutfitSlot[][] Templates =
     [
@@ -56,10 +63,60 @@ public sealed class BeamSearchOutfitGenerator(IOutfitScorer scorer, IOptions<Out
             .OrderByDescending(o => o.Score.FinalScore)
             .ToList();
 
+        // Бонус до відбору топу: інакше він лише переставив би вже відібрані образи
+        candidates = await ApplyReferenceBonusAsync(candidates, warnings, cancellationToken);
+
         var pinned = pool.Pinned.Values.Concat(pool.PinnedAccessories).Select(i => i.Id).ToHashSet();
         var best = SelectDiverse(candidates, topN, options.Value.DiversityPenalty, pinned);
 
         return new OutfitGenerationResult(best, warnings.Distinct().ToList());
+    }
+
+    /// <summary>
+    /// Фаза 5 плану: бонус схожості з еталонами дизайнера для найкращих кандидатів. Якщо еталони недоступні,
+    /// генерація не падає: ранжування лишається без бонусу, а користувач бачить попередження.
+    /// </summary>
+    private async Task<List<ScoredOutfit>> ApplyReferenceBonusAsync(
+        List<ScoredOutfit> candidates, List<string> warnings, CancellationToken ct)
+    {
+        var settings = options.Value;
+        if (catalog is null || settings.ReferenceBonusBeta <= 0 || candidates.Count == 0)
+        {
+            return candidates;
+        }
+
+        IReadOnlyList<CatalogOutfit> references;
+        try
+        {
+            references = await catalog.GetApprovedAsync(ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger?.LogWarning(ex, "Reference outfits are unavailable; ranking without the designer bonus");
+            warnings.Add("Designer reference outfits are unavailable; ranking without the reference bonus.");
+            return candidates;
+        }
+
+        if (references.Count == 0)
+        {
+            return candidates;
+        }
+
+        var topCount = Math.Clamp(settings.ReferenceBonusTopCandidates, 0, candidates.Count);
+        var top = candidates.Take(topCount).ToList();
+        var similarities = ReferenceBonus.Similarities(top.Select(c => c.Items).ToList(), references);
+
+        var boosted = top.Select((c, i) => c with
+        {
+            Score = c.Score with
+            {
+                FinalScore = ReferenceBonus.Apply(c.Score.FinalScore, similarities[i], settings.ReferenceBonusBeta),
+            },
+        });
+
+        return boosted.Concat(candidates.Skip(topCount))
+            .OrderByDescending(o => o.Score.FinalScore)
+            .ToList();
     }
 
     /// <summary>

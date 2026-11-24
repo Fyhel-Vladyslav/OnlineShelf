@@ -52,8 +52,7 @@ namespace ShelfsService.Extentions
                 )
             );
 
-            services.AddShelfDatabaseInitialization();
-            // Реєструється після ініціалізатора БД: hosted-сервіси стартують у порядку реєстрації
+            // БД (схема, міграції, сідер) ініціалізується в Program.cs через InitializeShelfDatabaseAsync ще до старту hosted-сервісів
             services.AddHostedService<EmbeddingBackfillHostedService>();
 
 

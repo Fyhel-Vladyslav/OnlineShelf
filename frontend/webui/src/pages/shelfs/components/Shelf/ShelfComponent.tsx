@@ -19,7 +19,7 @@ const Shelf: React.FC<{
   });
 
   // Зробимо полицю такою, що можна тягнути
-  const { attributes, listeners, setNodeRef: setDraggableRef, transform } = useDraggable({
+  const { attributes, listeners, setNodeRef: setDraggableRef, transform, isDragging } = useDraggable({
     id: shelf.id,
     data: { type: 'shelf' }
   });
@@ -36,27 +36,27 @@ const Shelf: React.FC<{
       <div 
         ref={setDraggableRef} 
         style={style} 
-        className={styles.shelfCard}
+        className={`${styles.shelfCard} ${isDragging ? styles.shelfDragging : ''}`}
         {...listeners} 
         {...attributes}
       >
-        <Button
+        <div className={styles.shelfHeader}>
+          <h3 className={styles.shelfTitle} title={shelf.name}>{shelf.name}</h3>
+          <span className={styles.shelfCount}>{shelf.items.length}</span>
+          <Button
             type="text"
             icon={<EditOutlined />}
-            size="small"
+            aria-label={`Edit shelf ${shelf.name}`}
             onClick={(e) => {
-              e.stopPropagation();              
+              e.stopPropagation();
               setIsModalVisible(true);
               setSelectedShelf(shelf);
               setName(shelf.name);
             }}
-            style={{ margin: 8, fontSize: 12, display: 'flex', float: 'right', }}
           />
-        <div className={styles.shelfHeader}>
-          <h3 className={styles.shelfTitle}>{shelf.name}</h3>
         </div>
         <div className={styles.shelfContent}>
-          {shelf.items.length === 0 && <div>No items</div>}
+          {shelf.items.length === 0 && <div className={styles.noItems}>No items</div>}
           {shelf.items.map((item) => <Item key={item.id} item={item} />)}
         </div>
       </div>
@@ -64,11 +64,3 @@ const Shelf: React.FC<{
   );
 };
 export default Shelf;
-
-// <div className={styles.shelfContent}>
-// {hasItems ? (
-//   shelf.items.map((item) => <Item key={item.id} item={item} />)
-// ) : (
-//   <div className={styles.noItems}>no items</div>
-// )}
-// </div>
