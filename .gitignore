@@ -72,3 +72,6 @@ yarn-error.log*
 **/.env
 !**/.env.example
 backend/Microservices/OutfitOfferService/appsettings.Development.json
+/Claude outputs/sequence-diagrams
+/Claude outputs/usecase-diagram
+/Claude outputs/db-diagrams
