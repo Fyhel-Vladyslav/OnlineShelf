@@ -4,6 +4,14 @@
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
 ## 2026-11-28
+- Added DELETE /offers/reference/batches/{id}: removes a reference batch with its photos, outfits and items (DB cascade) and the files in ImageService; 409 when the batch has approved outfits, 404 when it does not exist (OutfitOfferService DeleteReferenceBatchEndpoint, ReferenceBatchRemover)
+- Changed ReferencePhotoRepository.CompleteAsync to skip a photo whose batch was deleted while it was being processed instead of throwing (OutfitOfferService ReferencePhotoRepository)
+- Added tests of batch removal: removed with files, kept with approved outfits, other batches do not block, unknown batch, file cleanup failure (OutfitOfferService.Tests ReferenceBatchRemoverTests, InMemory EF package)
+- Added a red "Видалити" button to each row of the designer batches table, sharing the confirm/warning logic with the batch select (webui BatchesTab, useBatchRemoval)
+- Added the three-dots menu with "Видалити партію" to each row of the designer batch select: a confirmation for a normal batch and a warning, instead of deleting, when it has approved outfits that must first be rejected or sent back to review (webui BatchSelect, useDeleteReferenceBatch)
+- Changed the designer page to the dark-page theme: white text on the dark background, inputs, selects, tables and review cards on light surfaces with dark text (webui DesignerPage, UploadTab, BatchesTab, ReviewTab)
+- Changed disabled buttons app-wide to a dark grey background with white text so their labels stay readable (webui App.css)
+- Changed the designer upload tab so a batch cannot be created until at least one valid photo is added (webui UploadTab)
 - Added the "Спробую" button on outfit cards that sends the whole shown set as a try snapshot (one choice per generation, reset after regeneration) and shows the personal multiplier under "Чому так" (webui OutfitResults, trySnapshot, personalizationApi, useRecordTry)
 - Added the rating popup mounted in Layout: GET prompt once per session, POST shown on display, 1-5 stars, tags for ratings 1-3 from the tag dictionary with Ukrainian labels, answer or dismiss, 409 treated as already answered (webui FeedbackPrompt, useFeedbackPrompt, feedbackTags)
 - Changed outfit response types to carry generationId, scorerVersion, outfitKey, personalMultiplier, modelScore and item colors and pattern, and useItem to skip retries on 404 for deleted items (webui offersApi, useItem)

@@ -1,7 +1,9 @@
 import { useMemo, useState, type FC } from "react";
-import { Alert, Select, Space, Tabs, Typography } from "antd";
+import { Alert, ConfigProvider, Space, Tabs, Typography } from "antd";
 import { authService } from "@/hooks/jwtauth/AuthService";
 import { useReferenceBatches } from "@/hooks/offers/useReference";
+import { pageTheme } from "@/pages/outfits/outfitTheme";
+import BatchSelect from "./BatchSelect";
 import UploadTab from "./UploadTab";
 import BatchesTab from "./BatchesTab";
 import ReviewTab from "./ReviewTab";
@@ -13,8 +15,8 @@ const DesignerPage: FC = () => {
   const [selectedBatchId, setSelectedBatchId] = useState<string | undefined>();
   const [activeTab, setActiveTab] = useState("upload");
 
-  // Без вибору користувача беремо найновішу партію
-  const batchId = selectedBatchId ?? batches[0]?.id;
+  // Без вибору користувача (або якщо вибрану партію видалили) беремо найновішу партію
+  const batchId = batches.some((b) => b.id === selectedBatchId) ? selectedBatchId : batches[0]?.id;
   const selectedBatch = useMemo(() => batches.find((b) => b.id === batchId), [batches, batchId]);
 
   if (!ownerUserId) {
@@ -27,22 +29,17 @@ const DesignerPage: FC = () => {
   };
 
   return (
+    // Сторінка на темному фоні: текст білий (pageTheme), а поля вводу й білі картки повертають темний текст (LightSurface)
+    <ConfigProvider theme={pageTheme}>
     <div style={{ maxWidth: 1200, margin: "0 auto", padding: "16px" }}>
-      <Typography.Title level={3} style={{ color: "white" }}>Еталонні образи</Typography.Title>
+      <Typography.Title level={3}>Еталонні образи</Typography.Title>
       <Tabs
         activeKey={activeTab}
         onChange={setActiveTab}
         tabBarExtraContent={
           <Space>
-            <Typography.Text style={{ color: "#bbb" }}>Партія:</Typography.Text>
-            <Select
-              style={{ minWidth: 240 }}
-              loading={isLoading}
-              placeholder="Оберіть партію"
-              value={batchId}
-              onChange={setSelectedBatchId}
-              options={batches.map((b) => ({ value: b.id, label: b.name }))}
-            />
+            <Typography.Text type="secondary">Партія:</Typography.Text>
+            <BatchSelect batches={batches} value={batchId} loading={isLoading} onChange={setSelectedBatchId} />
           </Space>
         }
         items={[
@@ -66,6 +63,7 @@ const DesignerPage: FC = () => {
         ]}
       />
     </div>
+    </ConfigProvider>
   );
 };
 

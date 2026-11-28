@@ -124,6 +124,9 @@ export const referenceApi = {
     httpClient.patch<ReferenceItem>(`/offers/reference/items/${itemId}`, body, { headers: { "Content-Type": "application/json" } }),
 
   deleteItem: (itemId: string) => httpClient.delete(`/offers/reference/items/${itemId}`),
+
+  /** 409, якщо в партії є прийняті образи. Фото, образи й речі партії видаляються разом з нею. */
+  deleteBatch: (batchId: string) => httpClient.delete(`/offers/reference/batches/${batchId}`),
 };
 
 // Фото еталонів тепер вимагає токен, а тег <img> заголовок Authorization не шле: фото вантажить компонент

@@ -89,6 +89,7 @@ namespace OutfitOfferService.Extentions
             services.AddScoped<IReferencePhotoRepository, ReferencePhotoRepository>();
             services.AddScoped<ReferencePhotoProcessor>();
             services.AddScoped<ReferencePhotoIntake>();
+            services.AddScoped<ReferenceBatchRemover>();
             services.AddHostedService<ReferencePhotoWorker>();
 
             // Gap Analysis: кеш схвалених еталонів у пам'яті і сервіс порад

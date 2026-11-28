@@ -13,6 +13,7 @@ import {
   type ReferencePhoto,
 } from "@/api/offers/referenceApi";
 import { useAttributeValues } from "@/hooks/items/useAttributeValues";
+import LightSurface from "@/pages/outfits/components/LightSurface";
 import {
   useApproveReady,
   useReferencePhotos,
@@ -63,18 +64,20 @@ const ReviewTab: FC<Props> = ({ batchId, batchName, readyCount }) => {
   return (
     <Space direction="vertical" size="middle" style={{ width: "100%" }}>
       <Space wrap style={{ justifyContent: "space-between", width: "100%" }}>
-        <Segmented<Filter>
-          value={filter}
-          onChange={changeFilter}
-          options={[
-            { value: "NeedsReview", label: "Перегляд" },
-            { value: "Ready", label: "Готові" },
-            { value: "Approved", label: "Прийнято" },
-            { value: "Rejected", label: "Відхилено" },
-            { value: "Failed", label: "Помилки" },
-            { value: "all", label: "Усі" },
-          ]}
-        />
+        <LightSurface>
+          <Segmented<Filter>
+            value={filter}
+            onChange={changeFilter}
+            options={[
+              { value: "NeedsReview", label: "Перегляд" },
+              { value: "Ready", label: "Готові" },
+              { value: "Approved", label: "Прийнято" },
+              { value: "Rejected", label: "Відхилено" },
+              { value: "Failed", label: "Помилки" },
+              { value: "all", label: "Усі" },
+            ]}
+          />
+        </LightSurface>
         <Popconfirm
           title={`Прийняти всі готові образи партії «${batchName}» (${readyCount})?`}
           okText="Прийняти"
@@ -96,7 +99,9 @@ const ReviewTab: FC<Props> = ({ batchId, batchName, readyCount }) => {
       <Row gutter={[16, 16]}>
         {data?.items.map((photo) => (
           <Col key={photo.id} xs={24} sm={12} lg={8}>
-            <PhotoCard photo={photo} batchId={batchId} typeLabel={typeLabel} typeOptions={typeOptions} />
+            <LightSurface>
+              <PhotoCard photo={photo} batchId={batchId} typeLabel={typeLabel} typeOptions={typeOptions} />
+            </LightSurface>
           </Col>
         ))}
       </Row>

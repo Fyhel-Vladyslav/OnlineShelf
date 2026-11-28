@@ -72,7 +72,12 @@ namespace OutfitOfferService.src.OutfitOfferService.Repository.EfCore
             var now = time.GetUtcNow().UtcDateTime;
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
-            var photo = await db.ReferencePhotos.FirstAsync(p => p.Id == photoId, ct);
+            // Партію (разом з фото) могли видалити, поки фото обробляли: результат нікому не потрібен
+            var photo = await db.ReferencePhotos.FirstOrDefaultAsync(p => p.Id == photoId, ct);
+            if (photo is null)
+            {
+                return;
+            }
 
             // Повторна обробка (нова модель ембедингів, повтор після помилки) замінює попередній образ
             await db.ReferenceOutfits.Where(o => o.PhotoId == photoId).ExecuteDeleteAsync(ct);

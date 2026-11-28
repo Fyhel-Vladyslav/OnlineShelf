@@ -357,3 +357,40 @@ public sealed class DeleteReferenceItemEndpoint(DataContext db, ReferenceCatalog
         await Send.NoContentAsync(ct);
     }
 }
+
+public sealed class DeleteReferenceBatchRequest
+{
+    public Guid BatchId { get; set; }
+}
+
+/// <summary>
+/// Видалення партії (меню «...» у списку партій). 409, якщо в партії є прийняті образи:
+/// їх спершу треба відхилити або повернути на перегляд.
+/// </summary>
+public sealed class DeleteReferenceBatchEndpoint(ReferenceBatchRemover remover) : Endpoint<DeleteReferenceBatchRequest>
+{
+    public const string ApprovedOutfitsMessage =
+        "The batch has approved outfits: reject them or send them back to review before deleting the batch.";
+
+    public override void Configure()
+    {
+        Delete(ApiRoutes.ReferenceBatchById);
+        Policies(JwtAuthorizationExtension.DesignerPolicy);
+    }
+
+    public override async Task HandleAsync(DeleteReferenceBatchRequest req, CancellationToken ct)
+    {
+        switch (await remover.RemoveAsync(req.BatchId, ct))
+        {
+            case BatchRemovalOutcome.Removed:
+                await Send.NoContentAsync(ct);
+                break;
+            case BatchRemovalOutcome.HasApprovedOutfits:
+                await Send.StringAsync(ApprovedOutfitsMessage, StatusCodes.Status409Conflict, cancellation: ct);
+                break;
+            default:
+                await Send.NotFoundAsync(ct);
+                break;
+        }
+    }
+}

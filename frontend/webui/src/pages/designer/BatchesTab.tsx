@@ -3,6 +3,8 @@ import { Button, Popconfirm, Space, Table, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type { ReferenceBatchSummary } from "@/api/offers/referenceApi";
 import { useApproveReady } from "@/hooks/offers/useReference";
+import LightSurface from "@/pages/outfits/components/LightSurface";
+import { useBatchRemoval } from "./useBatchRemoval";
 
 type Props = {
   batches: ReferenceBatchSummary[];
@@ -14,6 +16,7 @@ const formatDate = (iso: string) => new Date(iso).toLocaleString("uk-UA", { date
 /** Вкладка «Партії»: лічильники обробки і рішень, перехід до огляду, прийняття всіх готових. */
 const BatchesTab: FC<Props> = ({ batches, onOpenReview }) => {
   const approveReady = useApproveReady();
+  const { requestDelete, modalHolder, deletingId } = useBatchRemoval();
 
   const columns: ColumnsType<ReferenceBatchSummary> = [
     { title: "Партія", dataIndex: "name", key: "name" },
@@ -45,7 +48,7 @@ const BatchesTab: FC<Props> = ({ batches, onOpenReview }) => {
     {
       title: "",
       key: "actions",
-      width: 280,
+      width: 360,
       render: (_, b) => (
         <Space>
           <Button size="small" onClick={() => onOpenReview(b.id)}>Огляд</Button>
@@ -60,6 +63,9 @@ const BatchesTab: FC<Props> = ({ batches, onOpenReview }) => {
               Прийняти всі
             </Button>
           </Popconfirm>
+          <Button size="small" type="primary" danger loading={deletingId === b.id} onClick={() => requestDelete(b)}>
+            Видалити
+          </Button>
         </Space>
       ),
     },
@@ -70,14 +76,17 @@ const BatchesTab: FC<Props> = ({ batches, onOpenReview }) => {
       <Typography.Text type="secondary">
         Таблиця оновлюється сама, поки в черзі є фото.
       </Typography.Text>
-      <Table
-        rowKey="id"
-        size="middle"
-        columns={columns}
-        dataSource={batches}
-        pagination={{ pageSize: 10, hideOnSinglePage: true }}
-        locale={{ emptyText: "Партій ще немає" }}
-      />
+      <LightSurface>
+        {modalHolder}
+        <Table
+          rowKey="id"
+          size="middle"
+          columns={columns}
+          dataSource={batches}
+          pagination={{ pageSize: 10, hideOnSinglePage: true }}
+          locale={{ emptyText: "Партій ще немає" }}
+        />
+      </LightSurface>
     </Space>
   );
 };

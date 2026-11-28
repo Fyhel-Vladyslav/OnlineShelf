@@ -35,7 +35,9 @@ export const useReferencePhotos = (batchId: string | undefined, params: ListPhot
 
 const errorText = (error: unknown) => {
   if (isAxiosError(error)) {
-    const data = error.response?.data as { detail?: string; message?: string } | undefined;
+    const data = error.response?.data as { detail?: string; message?: string } | string | undefined;
+    if (error.response?.status === 409) return "У партії є прийняті образи: спершу відхиліть їх або поверніть на перегляд.";
+    if (typeof data === "string") return data;
     if (data?.detail) return data.detail;
     if (data?.message) return data.message;
     if (!error.response) return "Немає з'єднання з сервером.";
@@ -60,6 +62,25 @@ export const useCreateReferenceBatch = (ownerUserId: string) => {
     mutationFn: async (name: string) => (await referenceApi.createBatch(ownerUserId, name)).data,
     onSuccess: () => qc.invalidateQueries({ queryKey: batchesKey }),
     onError: toast.fail,
+  });
+};
+
+/** Видалення партії: після успіху оновлюємо список партій (фото й образи видалені разом з нею). */
+export const useDeleteReferenceBatch = () => {
+  const qc = useQueryClient();
+  const toast = useToast();
+  return useMutation({
+    mutationFn: (batchId: string) => referenceApi.deleteBatch(batchId),
+    onSuccess: (_data, batchId) => {
+      toast.ok("Партію видалено");
+      qc.removeQueries({ queryKey: photosKey(batchId) });
+      qc.invalidateQueries({ queryKey: batchesKey });
+    },
+    onError: (error) => {
+      toast.fail(error);
+      // Список міг застаріти (партію прийняли в іншій вкладці), тож перечитуємо
+      qc.invalidateQueries({ queryKey: batchesKey });
+    },
   });
 };
 

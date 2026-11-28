@@ -1,9 +1,10 @@
 import { useRef, useState, type FC } from "react";
-import { Button, Input, List, Space, Tag, Typography, Upload } from "antd";
+import { Button, Input, List, Space, Tag, Tooltip, Typography, Upload } from "antd";
 import { InboxOutlined } from "@ant-design/icons";
 import { isAxiosError } from "axios";
 import { referenceApi, type ReferenceBatchSummary } from "@/api/offers/referenceApi";
 import { useCreateReferenceBatch } from "@/hooks/offers/useReference";
+import LightSurface from "@/pages/outfits/components/LightSurface";
 
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
 // Сервер приймає до 32 МБ на gRPC, але запит з фото з телефона в межах 30 МБ з запасом
@@ -108,7 +109,11 @@ const UploadTab: FC<Props> = ({ ownerUserId, batchId, batches, onBatchChange }) 
     error: entries.filter((e) => e.status === "error").length,
   };
 
+  // Партію без фото створювати немає сенсу: потрібен хоча б один файл, який можна завантажити
+  const hasPhotos = entries.some((e) => ACCEPTED.includes(e.file.type) && e.file.size <= MAX_BYTES);
+
   const create = () => {
+    if (!hasPhotos || createBatch.isPending) return;
     createBatch.mutate(newName.trim(), {
       onSuccess: (created) => {
         setNewName("");
@@ -120,16 +125,20 @@ const UploadTab: FC<Props> = ({ ownerUserId, batchId, batches, onBatchChange }) 
   return (
     <Space direction="vertical" size="large" style={{ width: "100%" }}>
       <Space wrap>
-        <Input
-          style={{ width: 260 }}
-          placeholder="Назва нової партії (необов'язково)"
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          onPressEnter={create}
-        />
-        <Button onClick={create} loading={createBatch.isPending}>Створити партію</Button>
+        <LightSurface>
+          <Input
+            style={{ width: 260 }}
+            placeholder="Назва нової партії (необов'язково)"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onPressEnter={create}
+          />
+        </LightSurface>
+        <Tooltip title={hasPhotos ? undefined : "Спершу додайте фото нижче"}>
+          <Button onClick={create} loading={createBatch.isPending} disabled={!hasPhotos}>Створити партію</Button>
+        </Tooltip>
         {batchId && (
-          <Typography.Text style={{ color: "#bbb" }}>
+          <Typography.Text type="secondary">
             Фото підуть у: {batches.find((b) => b.id === batchId)?.name ?? "—"}
           </Typography.Text>
         )}
@@ -172,7 +181,7 @@ const UploadTab: FC<Props> = ({ ownerUserId, batchId, batches, onBatchChange }) 
         size="small"
         bordered
         dataSource={entries}
-        locale={{ emptyText: "Файлів ще немає" }}
+        locale={{ emptyText: <Typography.Text>Файлів ще немає</Typography.Text> }}
         renderItem={(entry) => {
           const tag = statusTag[entry.status];
           return (

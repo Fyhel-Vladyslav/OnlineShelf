@@ -9,6 +9,7 @@ public class ApiRoutes
 
     public const string Reference = $"{Offers}/reference";
     public const string ReferenceBatches = $"{Reference}/batches";
+    public const string ReferenceBatchById = $"{ReferenceBatches}/{{BatchId}}";
     public const string ReferenceBatchPhotos = $"{ReferenceBatches}/{{BatchId}}/photos";
     public const string ReferenceBatchApproveReady = $"{ReferenceBatches}/{{BatchId}}/approve-ready";
     public const string ReferencePhotoRetry = $"{Reference}/photos/{{PhotoId}}/retry";
