@@ -4,14 +4,18 @@ import {
   AppstoreOutlined,
   CloseOutlined,
   LoginOutlined,
+  LogoutOutlined,
   MenuOutlined,
-  SettingOutlined,
   SkinOutlined,
   TeamOutlined,
   ThunderboltOutlined,
+  UserOutlined,
 } from '@ant-design/icons';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { getUserRoles } from '@/hooks/jwtauth/getUserRoles';
+import { authService } from '@/hooks/jwtauth/AuthService';
+import { useUser } from '@/hooks/users/useUser';
 import './Header.css';
 
 interface NavItem {
@@ -22,7 +26,26 @@ interface NavItem {
 
 const Header: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = useState(false);
+  // Лічильник лише змушує перечитати токени з localStorage після виходу (навіть якщо ми вже на /login)
+  const [, setAuthVersion] = useState(0);
+
+  // Авторизованість визначаємо так само, як ProtectedRoute: наявність будь-якого з токенів
+  const isAuthorized = Boolean(authService.getToken() || authService.getRefreshToken());
+  // Нікнейм у токені немає (лише nameid і ролі), тому беремо його з профілю: свій профіль бачить кожен
+  const { data: currentUser } = useUser(isAuthorized ? authService.getUserId() ?? undefined : undefined);
+  const nickname = currentUser?.login;
+
+  const handleLogout = () => {
+    authService.clearTokens();
+    // Прибираємо кеш запитів, щоб наступний користувач не побачив дані попереднього
+    queryClient.clear();
+    setAuthVersion((v) => v + 1);
+    setMenuOpen(false);
+    navigate('/login');
+  };
 
   // Ролі читаємо з токена напряму: AuthProvider ще не підключено. Сервіси перевіряють ролі самі, це лише видимість посилань
   const roles = getUserRoles();
@@ -42,10 +65,34 @@ const Header: React.FC = () => {
     ...(isAdmin ? [{ to: '/user-management', label: 'Users', icon: <TeamOutlined /> }] : []),
   ];
 
-  const accountLinks: NavItem[] = [
-    { to: '/settings', label: 'Settings', icon: <SettingOutlined /> },
-    { to: '/login', label: 'Login', icon: <LoginOutlined /> },
-  ];
+  // Гість бачить лише Login; авторизований: Logout і праворуч нього іконка з нікнеймом, що відкриває налаштування профілю
+  const accountLinks: NavItem[] = isAuthorized
+    ? []
+    : [{ to: '/login', label: 'Login', icon: <LoginOutlined /> }];
+
+  const renderAccountExtras = () =>
+    isAuthorized && (
+      <>
+        <button type="button" className="nav-link nav-link-button" onClick={handleLogout}>
+          <span className="nav-link-icon">
+            <LogoutOutlined />
+          </span>
+          <span className="nav-link-label">Logout</span>
+        </button>
+        {/* Показуємо завжди, поки є токен: без нікнейма (ще вантажиться чи профіль недоступний) лишається "Profile", щоб налаштування не зникли */}
+        <NavLink
+          to="/settings"
+          className={({ isActive }) => `nav-user${isActive ? ' nav-user-active' : ''}`}
+          title="Profile settings"
+          aria-label="Profile settings"
+        >
+          <span className="nav-link-icon">
+            <UserOutlined />
+          </span>
+          <span className="nav-user-name">{nickname ?? 'Profile'}</span>
+        </NavLink>
+      </>
+    );
 
   const renderLink = (item: NavItem) => (
     <NavLink
@@ -74,6 +121,7 @@ const Header: React.FC = () => {
         </nav>
         <nav className="nav nav-desktop nav-account" aria-label="Account navigation">
           {accountLinks.map(renderLink)}
+          {renderAccountExtras()}
         </nav>
 
         {/* Кнопка мобільного меню */}
@@ -107,6 +155,7 @@ const Header: React.FC = () => {
           {mainLinks.map(renderLink)}
           <div className="drawer-divider" />
           {accountLinks.map(renderLink)}
+          {renderAccountExtras()}
         </nav>
       </Drawer>
     </header>

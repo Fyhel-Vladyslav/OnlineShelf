@@ -3,6 +3,11 @@
 Один рядок на кожну тематичну зміну в коді, нові записи зверху в поточній даті.
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
+## 2026-11-29
+- Changed the header: the nickname chip now opens the profile settings (/settings) and the separate Settings link is removed (webui Header)
+- Added a Logout button and the current user's nickname (loaded from the own profile) to the header for authorized users, and reduced the guest header to the Login button only (webui Header)
+- Changed the UserService seeder to create one user per role (admin, user, premium, designer) plus a role-less "test" user, each with a hashed password equal to the login, and fixed the role-link guard that checked Roles instead of UserRoleLinks (UserService DatabaseSeeder)
+
 ## 2026-11-28
 - Added DELETE /offers/reference/batches/{id}: removes a reference batch with its photos, outfits and items (DB cascade) and the files in ImageService; 409 when the batch has approved outfits, 404 when it does not exist (OutfitOfferService DeleteReferenceBatchEndpoint, ReferenceBatchRemover)
 - Changed ReferencePhotoRepository.CompleteAsync to skip a photo whose batch was deleted while it was being processed instead of throwing (OutfitOfferService ReferencePhotoRepository)
