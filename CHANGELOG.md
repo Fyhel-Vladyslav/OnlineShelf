@@ -4,6 +4,9 @@
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
 ## 2026-11-28
+- Added the "Спробую" button on outfit cards that sends the whole shown set as a try snapshot (one choice per generation, reset after regeneration) and shows the personal multiplier under "Чому так" (webui OutfitResults, trySnapshot, personalizationApi, useRecordTry)
+- Added the rating popup mounted in Layout: GET prompt once per session, POST shown on display, 1-5 stars, tags for ratings 1-3 from the tag dictionary with Ukrainian labels, answer or dismiss, 409 treated as already answered (webui FeedbackPrompt, useFeedbackPrompt, feedbackTags)
+- Changed outfit response types to carry generationId, scorerVersion, outfitKey, personalMultiplier, modelScore and item colors and pattern, and useItem to skip retries on 404 for deleted items (webui offersApi, useItem)
 - Fixed privilege escalation: anonymous registration no longer honors the requested roles (always User), only an Admin caller can set roles; updating a profile no longer changes roles, state or email verification unless the caller is an Admin (UserService CreateUser, UpdateUser)
 - Fixed sign-in and refresh-token continuing after a 401: a wrong password still issued and stored tokens, an unknown or expired refresh token ended in 500 or a new token pair (UserService SignIn, RefreshToken)
 - Removed the global AllowAnonymous configurator that made every UserService endpoint anonymous; endpoints now require a token, with Admin for user list, delete and roles, owner or Admin for profile read and update, and self-only password verification (UserService WebApplicationExtensions, Users and Roles endpoints)

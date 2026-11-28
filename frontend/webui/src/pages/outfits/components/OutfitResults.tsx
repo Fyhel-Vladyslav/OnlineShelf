@@ -1,6 +1,6 @@
-import React from 'react';
-import { Alert, Button, Card, Collapse, Empty, Space, Table, Tag, Typography } from 'antd';
-import { ReloadOutlined } from '@ant-design/icons';
+import React, { useState } from 'react';
+import { Alert, Button, Card, Collapse, Empty, Space, Table, Tag, Tooltip, Typography } from 'antd';
+import { CheckOutlined, ReloadOutlined, SmileOutlined } from '@ant-design/icons';
 import {
   seasonPhaseLabels,
   slotLabels,
@@ -10,9 +10,11 @@ import {
   type OutfitItemDto,
 } from '@/api/offers/offersApi';
 import { useImage } from '@/hooks/items/useImage';
+import { useRecordTry } from '@/hooks/personalization/useRecordTry';
 import noImage from '@/assets/images/noPhotoLoaded.jpg';
 import { formatMultiplier, formatPercent, formatRuleName, formatTemperature, weatherIcons } from '../outfitPresentation';
 import styles from '../OutfitOfferPage.module.css';
+import { buildTrySnapshot } from '../trySnapshot';
 import LightSurface from './LightSurface';
 
 const { Text } = Typography;
@@ -25,6 +27,18 @@ interface OutfitResultsProps {
 
 const OutfitResults: React.FC<OutfitResultsProps> = ({ result, isPending, onRegenerate }) => {
   const { outfits, weather, seasonPhase, warnings, elapsedMs } = result;
+
+  // «Спробую» це вибір одного образу з показаного набору, тож після першого кліку решта кнопок вимикається.
+  // Вибір прив'язаний до generationId: після «Згенерувати ще раз» набір новий і вибір скидається.
+  const [chosen, setChosen] = useState<{ generationId: string; outfitKey: string } | null>(null);
+  const chosenKey = chosen?.generationId === result.generationId ? chosen.outfitKey : null;
+  const recordTry = useRecordTry();
+
+  const handleTry = (outfitKey: string) => {
+    recordTry.mutate(buildTrySnapshot(result, outfitKey), {
+      onSuccess: () => setChosen({ generationId: result.generationId, outfitKey }),
+    });
+  };
 
   // Поки скорер — заглушка, усі скори однакові: не робимо вигляд, що є «кращий» варіант
   const allScoresEqual = outfits.length > 1 && outfits.every((o) => o.finalScore === outfits[0].finalScore);
@@ -58,7 +72,19 @@ const OutfitResults: React.FC<OutfitResultsProps> = ({ result, isPending, onRege
       ) : (
         <div className={styles.outfitGrid}>
           {outfits.map((outfit, index) => (
-            <OutfitCard key={index} outfit={outfit} index={index} />
+            <OutfitCard
+              key={outfit.outfitKey || index}
+              outfit={outfit}
+              index={index}
+              tryState={
+                chosenKey === outfit.outfitKey ? 'chosen'
+                  : chosenKey !== null ? 'locked'
+                  : recordTry.isPending ? 'pending'
+                  : 'idle'
+              }
+              isTryPending={recordTry.isPending && recordTry.variables?.chosenOutfitKey === outfit.outfitKey}
+              onTry={() => handleTry(outfit.outfitKey)}
+            />
           ))}
         </div>
       )}
@@ -68,7 +94,17 @@ const OutfitResults: React.FC<OutfitResultsProps> = ({ result, isPending, onRege
   );
 };
 
-const OutfitCard: React.FC<{ outfit: OutfitDto; index: number }> = ({ outfit, index }) => {
+type TryState = 'idle' | 'pending' | 'chosen' | 'locked';
+
+interface OutfitCardProps {
+  outfit: OutfitDto;
+  index: number;
+  tryState: TryState;
+  isTryPending: boolean;
+  onTry: () => void;
+}
+
+const OutfitCard: React.FC<OutfitCardProps> = ({ outfit, index, tryState, isTryPending, onTry }) => {
   const nameById = new Map(outfit.items.map((i) => [i.itemId, i.name]));
   const itemName = (id: string) => nameById.get(id) ?? 'Невідома річ';
 
@@ -84,6 +120,23 @@ const OutfitCard: React.FC<{ outfit: OutfitDto; index: number }> = ({ outfit, in
           <Text type="secondary" style={{ fontSize: 12 }}>штрафи {formatMultiplier(outfit.penaltyMultiplier)}</Text>
         </Space>
       }
+      actions={[
+        tryState === 'chosen' ? (
+          <Button key="try" type="text" icon={<CheckOutlined />} disabled>Обрано, буде оцінка</Button>
+        ) : (
+          <Tooltip key="try" title={tryState === 'locked' ? 'Ви вже обрали образ із цього набору' : undefined}>
+            <Button
+              type="primary"
+              icon={<SmileOutlined />}
+              onClick={onTry}
+              loading={isTryPending}
+              disabled={tryState !== 'idle'}
+            >
+              Спробую
+            </Button>
+          </Tooltip>
+        ),
+      ]}
     >
       <div className={styles.outfitItems}>
         {outfit.items.map((item) => <OutfitItemView key={item.itemId} item={item} />)}
@@ -101,6 +154,15 @@ const OutfitCard: React.FC<{ outfit: OutfitDto; index: number }> = ({ outfit, in
               <Text>
                 Оцінка моделі: <Text strong>{formatPercent(outfit.graphLevelScore)}</Text>
                 {' '}{formatMultiplier(outfit.penaltyMultiplier)} = <Text strong>{formatPercent(outfit.finalScore)}</Text>
+              </Text>
+
+              <Text>
+                Персональний множник: <Text strong>{formatMultiplier(outfit.personalMultiplier)}</Text>
+                <Text type="secondary">
+                  {' '}{outfit.personalMultiplier === 1
+                    ? '(ваш профіль ще не вплинув на цей образ)'
+                    : '(враховує ваші попередні вибори й оцінки, уже входить в підсумкову оцінку)'}
+                </Text>
               </Text>
 
               <Table

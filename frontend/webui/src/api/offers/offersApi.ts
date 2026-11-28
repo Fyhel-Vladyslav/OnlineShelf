@@ -81,6 +81,10 @@ export type OutfitItemDto = {
   slot: OutfitSlot;
   bigImage: string | null;
   isVirtual: boolean;
+  // Потрібні для знімка «Спробую» (PersonalizationService)
+  colorMain: string;
+  colorSecond: string;
+  pattern: number;
 };
 
 export type PairwiseScoreDto = {
@@ -96,6 +100,11 @@ export type OutfitDto = {
   penaltyMultiplier: number;
   appliedPenalties: Record<string, number>;
   pairwiseScores: PairwiseScoreDto[];
+  outfitKey: string;
+  /** Уже врахований у finalScore; 1.0, якщо профілю немає. */
+  personalMultiplier: number;
+  /** Сирий скор моделі до множника й бонусу еталонів. */
+  modelScore: number;
 };
 
 export type GenerateOutfitsResponse = {
@@ -104,6 +113,9 @@ export type GenerateOutfitsResponse = {
   seasonPhase: number;
   warnings: string[];
   elapsedMs: number;
+  /** Мітка показаного набору (не зберігається), потрібна для «Спробую». */
+  generationId: string;
+  scorerVersion: string;
 };
 
 // 400 від FastEndpoints
