@@ -152,12 +152,12 @@ public sealed class PromptService(DataContext db, TimeProvider timeProvider, IOp
     // ---------------------------------------------------------------- POST shown
 
     /// <summary>Фронтенд справді показав prompt. Ідемпотентно в межах ReshowWindow.</summary>
-    public async Task<PromptResult<ShownAck>> MarkShownAsync(Guid promptId, CancellationToken ct)
+    public async Task<PromptResult<ShownAck>> MarkShownAsync(Guid promptId, Guid userId, CancellationToken ct)
     {
         var settings = options.Value;
         var now = Now;
 
-        var prompt = await db.FeedbackPrompts.FirstOrDefaultAsync(p => p.Id == promptId, ct);
+        var prompt = await db.FeedbackPrompts.FirstOrDefaultAsync(p => p.Id == promptId && p.UserId == userId, ct);
         if (prompt is null)
         {
             return PromptResult<ShownAck>.NotFound();
@@ -223,10 +223,10 @@ public sealed class PromptService(DataContext db, TimeProvider timeProvider, IOp
     // ---------------------------------------------------------------- POST dismiss
 
     /// <summary>Користувач закрив поп-ап без відповіді. Графік не міняється: next_allowed_at виставлено при показі.</summary>
-    public async Task<PromptResult<DismissAck>> DismissAsync(Guid promptId, CancellationToken ct)
+    public async Task<PromptResult<DismissAck>> DismissAsync(Guid promptId, Guid userId, CancellationToken ct)
     {
         var now = Now;
-        var prompt = await db.FeedbackPrompts.FirstOrDefaultAsync(p => p.Id == promptId, ct);
+        var prompt = await db.FeedbackPrompts.FirstOrDefaultAsync(p => p.Id == promptId && p.UserId == userId, ct);
         if (prompt is null)
         {
             return PromptResult<DismissAck>.NotFound();
@@ -270,12 +270,12 @@ public sealed class PromptService(DataContext db, TimeProvider timeProvider, IOp
     /// Статичні перевірки (діапазон оцінки, теги при оцінці > 3) робить ендпоінт, тут лише те, що потребує БД.
     /// </summary>
     public async Task<PromptResult<AnswerAck>> AnswerAsync(
-        Guid promptId, int rating, IReadOnlyCollection<string> tags, CancellationToken ct)
+        Guid promptId, Guid userId, int rating, IReadOnlyCollection<string> tags, CancellationToken ct)
     {
         var settings = options.Value;
         var now = Now;
 
-        var prompt = await db.FeedbackPrompts.FirstOrDefaultAsync(p => p.Id == promptId, ct);
+        var prompt = await db.FeedbackPrompts.FirstOrDefaultAsync(p => p.Id == promptId && p.UserId == userId, ct);
         if (prompt is null)
         {
             return PromptResult<AnswerAck>.NotFound();

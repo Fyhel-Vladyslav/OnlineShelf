@@ -16,6 +16,9 @@ public static class InfrastructureExtention
 
         services.AddSingleton(TimeProvider.System);
 
+        // JWT від UserService (ключ із Jwt__SigningKey), ролі Admin для звітів
+        services.AddJwtAuthorization(configuration);
+
         // --- БД: схема personalization_service у спільній onlineShelf_db ---
         services.AddDbContext<DataContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("PersonalizationDbConnection"),

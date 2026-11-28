@@ -16,7 +16,7 @@ public sealed class BackfillEmbeddingsEndpoint(IEmbeddingBackfillService backfil
     public override void Configure()
     {
         Post(ApiRoutes.BackfillEmbeddings);
-        AllowAnonymous(); // авторизацію додамо разом для всіх сервісів
+        Policies("AdminPolicy"); // масова операція над речами всіх користувачів
     }
 
     public override async Task HandleAsync(BackfillEmbeddingsRequest req, CancellationToken ct)

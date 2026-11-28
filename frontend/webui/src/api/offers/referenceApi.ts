@@ -126,6 +126,5 @@ export const referenceApi = {
   deleteItem: (itemId: string) => httpClient.delete(`/offers/reference/items/${itemId}`),
 };
 
-/** Фото зберігає ImageService; шлях через Gateway, як у решти зображень. */
-export const referenceImageUrl = (bigImage: string) =>
-  `${httpClient.defaults.baseURL}/shelfs/image/get-image/${bigImage}`;
+// Фото еталонів тепер вимагає токен, а тег <img> заголовок Authorization не шле: фото вантажить компонент
+// ReferenceImage через httpClient (як і фото речей), тож окремого URL-хелпера немає.

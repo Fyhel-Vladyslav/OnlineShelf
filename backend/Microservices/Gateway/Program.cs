@@ -42,6 +42,9 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddHttpClient();
+
+// JWT: the gateway rejects requests without a valid token before routing (see AuthenticationOptions in ocelot.json)
+builder.Services.AddGatewayJwtAuthentication(builder.Configuration);
 builder.Configuration.AddJsonFile("ocelot.json", optional: false, reloadOnChange: true);
 
 // --- 2. Register Ocelot Services ---
@@ -56,26 +59,29 @@ app.MapGet("/", () => "Gateway is running");
 app.MapGet("/test/users", async ([FromServices] HttpClient http) =>
 {
     return await http.GetStringAsync("http://user-service:8080/ping");
-});
+}).RequireAuthorization(JwtAuthenticationExtension.AdminPolicy);
 
 app.MapGet("/test/shelfs", async ([FromServices] HttpClient http) =>
 {
     return await http.GetStringAsync("http://shelfs-service:8080/ping");
-});
+}).RequireAuthorization(JwtAuthenticationExtension.AdminPolicy);
 
 app.MapGet("/test/offers", async ([FromServices] HttpClient http) =>
 {
     return await http.GetStringAsync("http://outfit-offer-service:8080/ping");
-});
+}).RequireAuthorization(JwtAuthenticationExtension.AdminPolicy);
 // Test endpoint: calls user-service
 app.MapGet("/test", async () =>
 {
     using var client = new HttpClient();
     var userResponse = await client.GetStringAsync("http://user-service/api/user/test");
     return $"Gateway received -> {userResponse}";
-});
+}).RequireAuthorization(JwtAuthenticationExtension.AdminPolicy);
 
 app.UseCors("CorsPolicy");
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 await app.UseOcelot();
 

@@ -91,11 +91,27 @@ public sealed class OutfitGenerationWarmupService(
             .Apply(BuildSyntheticWardrobe(settings), new OfferContext { SeasonPhase = 1 });
         await services.GetRequiredService<IOutfitGenerator>().GenerateAsync(pool, settings.DefaultTopN, ct);
 
+        // Канал до PersonalizationService (профіль для множників). Він необов'язковий: недоступність не зупиняє прогрів
+        if (services.GetService<IPersonalizationProfileProvider>() is { } profiles)
+        {
+            try
+            {
+                await profiles.GetProfileAsync(Guid.NewGuid(), ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogDebug("Warmup: personalization profile is not reachable yet ({Message})", ex.Message);
+            }
+        }
+
         // Останнім: gRPC-залежності вже відповіли, тож 503 тут не буде
         await WarmHttpEndpointAsync(services, ct);
     }
 
-    /// <summary>Запит до власного ендпоінта від випадкового користувача: FastEndpoints, валідація, JSON.</summary>
+    /// <summary>
+    /// Запит до власного ендпоінта від випадкового користувача: Kestrel, маршрутизація, перевірка JWT. Без токена він
+    /// отримує 401 (це очікувано): повний шлях генерації прогрівається вище напряму через сервіси.
+    /// </summary>
     private async Task WarmHttpEndpointAsync(IServiceProvider services, CancellationToken ct)
     {
         // IServer і IHostApplicationLifetime є лише у справжньому хості, у юніт-тестах цей крок пропускається

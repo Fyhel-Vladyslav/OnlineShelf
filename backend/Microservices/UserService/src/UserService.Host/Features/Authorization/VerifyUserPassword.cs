@@ -2,6 +2,7 @@
 using FastEndpoints;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
+using UserService.Extentions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -26,13 +27,18 @@ internal sealed class VerifyUserPasswordEndpoint(
 {
     public override void Configure()
     {
-        AllowAnonymous();
+        // Перевірити пароль можна лише свій: інакше це готовий підбір чужих паролів
         Post(ApiRoutes.VerifyPassword);
         DontThrowIfValidationFails();
     }
     public override async Task<object> HandleAsync(VerifyUserPasswordRequest request, CancellationToken ct)
     {
-        
+        if (!ValidationFailed && User.GetUserId() != request.UserId)
+        {
+            await Send.ForbiddenAsync(ct);
+            return TypedResults.NotFound();
+        }
+
         if (ValidationFailed)
         {
             await Send.NoContentAsync(ct);

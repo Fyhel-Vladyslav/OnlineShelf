@@ -25,8 +25,7 @@ namespace OutfitOfferService.src.OutfitOfferService.Host.Features.GetWeather
 
         public override void Configure()
         {
-            Get(ApiRoutes.GetWeather);
-            AllowAnonymous();
+            Get(ApiRoutes.GetWeather); // потрібен токен: запит іде в платний API погоди
         }
 
         public override async Task HandleAsync(GetCurrentWeatherRequest req, CancellationToken ct)

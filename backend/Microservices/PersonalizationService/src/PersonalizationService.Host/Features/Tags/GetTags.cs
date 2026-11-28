@@ -14,8 +14,7 @@ public sealed class GetTagsEndpoint(DataContext db) : EndpointWithoutRequest<Get
 {
     public override void Configure()
     {
-        Get(ApiRoutes.Tags);
-        AllowAnonymous();
+        Get(ApiRoutes.Tags); // потрібен токен
     }
 
     public override async Task HandleAsync(CancellationToken ct)

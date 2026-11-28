@@ -22,8 +22,7 @@ class GetAllUsers : EndpointWithoutRequest<GetAllUsersResponse>
     public override void Configure()
     {
         Get(ApiRoutes.Users);
-        AllowAnonymous();
-        //Policies("AdminPolicy");
+        Policies("AdminPolicy");
     }
 
     public override async Task<GetAllUsersResponse> ExecuteAsync(CancellationToken ct)

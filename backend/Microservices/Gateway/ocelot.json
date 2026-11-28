@@ -16,6 +16,9 @@
       "UpstreamPathTemplate": "/users/all",
       "UpstreamHttpMethod": [ "GET" ],
       "DownstreamPathTemplate": "/users",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -28,6 +31,9 @@
       "UpstreamPathTemplate": "/users",
       "UpstreamHttpMethod": [ "POST" ],
       "DownstreamPathTemplate": "/users/getById",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -40,6 +46,9 @@
       "UpstreamPathTemplate": "/users/{userId}",
       "UpstreamHttpMethod": [ "DELETE" ],
       "DownstreamPathTemplate": "/users/{userId}",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -52,6 +61,9 @@
       "UpstreamPathTemplate": "/users/update-user",
       "UpstreamHttpMethod": [ "PUT" ],
       "DownstreamPathTemplate": "/users/update-user",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -64,6 +76,9 @@
       "UpstreamPathTemplate": "/users/get-roles",
       "UpstreamHttpMethod": [ "GET" ],
       "DownstreamPathTemplate": "/users/get-roles",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -88,6 +103,9 @@
       "UpstreamPathTemplate": "/users/verify-user-password",
       "UpstreamHttpMethod": [ "POST" ],
       "DownstreamPathTemplate": "/users/verify-user-password",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -117,6 +135,9 @@
       "UpstreamPathTemplate": "/shelfs/item-tags/add",
       "UpstreamHttpMethod": [ "POST" ],
       "DownstreamPathTemplate": "/shelfs/item-tags/add",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -129,6 +150,9 @@
       "UpstreamPathTemplate": "/shelfs/item-tags/remove",
       "UpstreamHttpMethod": [ "DELETE" ],
       "DownstreamPathTemplate": "/shelfs/item-tags/remove",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -141,6 +165,9 @@
       "UpstreamPathTemplate": "/shelfs/items/add-item",
       "UpstreamHttpMethod": [ "POST" ],
       "DownstreamPathTemplate": "/shelfs/items/add-item",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -165,6 +192,9 @@
       "UpstreamPathTemplate": "/shelfs/image/get-image/{imageName}",
       "UpstreamHttpMethod": [ "GET" ],
       "DownstreamPathTemplate": "/shelfs/image/get-image/{imageName}",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -177,6 +207,9 @@
       "UpstreamPathTemplate": "/shelfs/items/update-item",
       "UpstreamHttpMethod": [ "PUT" ],
       "DownstreamPathTemplate": "/shelfs/items/update-item",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -189,6 +222,9 @@
       "UpstreamPathTemplate": "/shelfs/items/{itemId}",
       "UpstreamHttpMethod": [ "GET", "DELETE" ],
       "DownstreamPathTemplate": "/shelfs/items/{itemId}",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -201,6 +237,9 @@
       "UpstreamPathTemplate": "/shelfs/add-shelf",
       "UpstreamHttpMethod": [ "POST" ],
       "DownstreamPathTemplate": "/shelfs/add-shelf",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -213,6 +252,9 @@
       "UpstreamPathTemplate": "/shelfs/move-item",
       "UpstreamHttpMethod": [ "POST" ],
       "DownstreamPathTemplate": "/shelfs/move-item",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -225,6 +267,9 @@
       "UpstreamPathTemplate": "/shelfs/{shelfId}",
       "UpstreamHttpMethod": [ "DELETE" ],
       "DownstreamPathTemplate": "/shelfs/{shelfId}",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -237,6 +282,9 @@
       "UpstreamPathTemplate": "/shelfs",
       "UpstreamHttpMethod": [ "PUT", "GET" ],
       "DownstreamPathTemplate": "/shelfs",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -250,6 +298,9 @@
       "UpstreamPathTemplate": "/shelfs/image/recognize{imageName}",
       "UpstreamHttpMethod": [ "GET" ],
       "DownstreamPathTemplate": "/shelfs/image/recognize{imageName}",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -263,6 +314,9 @@
       "UpstreamPathTemplate": "/shelfs/items/embeddings/backfill",
       "UpstreamHttpMethod": [ "POST" ],
       "DownstreamPathTemplate": "/shelfs/items/embeddings/backfill",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -275,6 +329,9 @@
       "UpstreamPathTemplate": "/offers/generate",
       "UpstreamHttpMethod": [ "POST" ],
       "DownstreamPathTemplate": "/offers/generate",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -287,6 +344,9 @@
       "UpstreamPathTemplate": "/offers/reference/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PATCH", "DELETE" ],
       "DownstreamPathTemplate": "/offers/reference/{everything}",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -299,6 +359,9 @@
       "UpstreamPathTemplate": "/offers/suggestions",
       "UpstreamHttpMethod": [ "GET" ],
       "DownstreamPathTemplate": "/offers/suggestions",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -311,6 +374,9 @@
       "UpstreamPathTemplate": "/personalization/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST" ],
       "DownstreamPathTemplate": "/personalization/{everything}",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {
@@ -323,6 +389,9 @@
       "UpstreamPathTemplate": "/offers/get-weather",
       "UpstreamHttpMethod": [ "GET" ],
       "DownstreamPathTemplate": "/offers/get-weather",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         {

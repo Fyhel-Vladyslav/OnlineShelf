@@ -1,5 +1,6 @@
 ﻿using FastEndpoints;
 using Microsoft.AspNetCore.Http.HttpResults;
+using ShelfsService.Extentions;
 using ShelfsService.src.ShelfsService.Common;
 using ShelfsService.src.ShelfsService.Common.Interfaces;
 
@@ -23,14 +24,17 @@ internal sealed class DeleteUser : Endpoint<DeleteItemByIdRequest, Results<Ok<Gu
     public override void Configure()
     {
         Delete(ApiRoutes.DeleteItem);
-        //if (_env.IsDevelopment())
-        AllowAnonymous();
-        //else
-        //Policies("AdminPolicy"); // prod/release
+        // Потрібен токен; видаляти можна лише свою річ (або адміну)
     }
 
     public override async Task<Results<Ok<Guid>, NotFound>> ExecuteAsync(DeleteItemByIdRequest req, CancellationToken ct)
     {
+        var item = await _repos.GetItemByIdAsync(req.ItemId, ct);
+        if (item is null || !User.CanActFor(item.UserId))
+        {
+            return TypedResults.NotFound(); // чужу річ не підтверджуємо
+        }
+
         var id = await _repos.DeleteItemByIdAsync(req.ItemId, ct);
         if (id == Guid.Empty)
             return TypedResults.NotFound();

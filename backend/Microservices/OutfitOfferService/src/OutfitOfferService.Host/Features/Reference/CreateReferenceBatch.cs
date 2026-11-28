@@ -1,4 +1,5 @@
 using FastEndpoints;
+using OutfitOfferService.Extentions;
 using OutfitOfferService.src.OutfitOfferService.Common;
 using OutfitOfferService.src.OutfitOfferService.Repository.EfCore;
 using OutfitOfferService.src.OutfitOfferService.Repository.EfCore.Entities;
@@ -7,7 +8,7 @@ namespace OutfitOfferService.src.OutfitOfferService.Host.Features.Reference;
 
 public sealed record CreateReferenceBatchRequest
 {
-    /// <summary>Тимчасово з тіла запиту: коли додамо JWT, userId братиметься з токена.</summary>
+    /// <summary>Необов'язковий: власник партії це користувач з токена; якщо тут інший id, дозволено лише адміністратору.</summary>
     public Guid OwnerUserId { get; init; }
     public string Name { get; init; } = string.Empty;
 }
@@ -21,23 +22,23 @@ public sealed class CreateReferenceBatchEndpoint(DataContext db, TimeProvider ti
     public override void Configure()
     {
         Post(ApiRoutes.ReferenceBatches);
-        AllowAnonymous(); // авторизацію додамо разом для всіх сервісів; перед публічним запуском обов'язково закрити
+        Policies(JwtAuthorizationExtension.DesignerPolicy);
     }
 
     public override async Task HandleAsync(CreateReferenceBatchRequest req, CancellationToken ct)
     {
-        if (req.OwnerUserId == Guid.Empty)
+        if (!User.TryResolveUserId(req.OwnerUserId, out var ownerUserId))
         {
-            AddError(r => r.OwnerUserId, "OwnerUserId is required.");
+            await Send.ForbiddenAsync(ct);
+            return;
         }
-        ThrowIfAnyErrors();
 
         var now = time.GetUtcNow().UtcDateTime;
         var name = string.IsNullOrWhiteSpace(req.Name) ? $"Batch {now:yyyy-MM-dd HH:mm}" : req.Name.Trim();
         var batch = new ReferenceBatch
         {
             Id = Guid.NewGuid(),
-            OwnerUserId = req.OwnerUserId,
+            OwnerUserId = ownerUserId,
             Name = name.Length <= 200 ? name : name[..200],
             CreatedAt = now,
         };

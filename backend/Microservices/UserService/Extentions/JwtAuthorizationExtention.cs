@@ -51,7 +51,13 @@ IHostEnvironment env)
 
                         ValidateAudience = true,
                         ValidAudience = jwtAudience,
-                        ClockSkew = TimeSpan.Zero
+
+                        ValidateLifetime = true,
+                        ClockSkew = TimeSpan.Zero,
+
+                        // Токен несе роль як ClaimTypes.Role, а userId як nameid
+                        RoleClaimType = System.Security.Claims.ClaimTypes.Role,
+                        NameClaimType = System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.NameId,
                     };
                 });
 

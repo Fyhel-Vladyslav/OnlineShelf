@@ -40,6 +40,7 @@ internal sealed class CreateItemCommandValidator : AbstractValidator<CreateItemC
 }
 public class CreateItemCommandHandler(
     IItemRepository repos,
+    IShelfsRepository shelfsRepos,
     ImageProcessor.ImageProcessorClient imageClient,
     IImageAnalyzer imageAnalyzer
     ) : Endpoint<CreateItemCommand, ItemDto>
@@ -48,7 +49,6 @@ public class CreateItemCommandHandler(
     {
         Post(ApiRoutes.AddItem);
         AllowFileUploads();
-        AllowAnonymous();
     }
     public override async Task HandleAsync(CreateItemCommand request, CancellationToken ct)
     {
@@ -57,6 +57,15 @@ public class CreateItemCommandHandler(
         if (userId == Guid.Empty)
         {
             await Send.UnauthorizedAsync(ct);
+            return;
+        }
+
+
+        // Додавати речі можна лише на власну полицю
+        var shelf = await shelfsRepos.GetShelfByIdAsync(request.ShelfId, ct);
+        if (shelf is null || shelf.UserId != userId)
+        {
+            await Send.NotFoundAsync(ct);
             return;
         }
 

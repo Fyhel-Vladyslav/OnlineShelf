@@ -1,4 +1,5 @@
 using FastEndpoints;
+using PersonalizationService.Extentions;
 using PersonalizationService.src.PersonalizationService.Common;
 using PersonalizationService.src.PersonalizationService.Common.Models;
 using PersonalizationService.src.PersonalizationService.Host.Services;
@@ -8,7 +9,7 @@ namespace PersonalizationService.src.PersonalizationService.Host.Features.Prompt
 
 public sealed class GetPromptRequest
 {
-    /// <summary>Тимчасово з query: коли додамо JWT, userId братиметься з токена.</summary>
+    /// <summary>Необов'язковий: userId береться з токена; якщо тут інший id, дозволено лише адміністратору.</summary>
     public Guid UserId { get; set; }
 }
 
@@ -24,19 +25,18 @@ public sealed class GetPromptEndpoint(PromptService service) : Endpoint<GetPromp
 {
     public override void Configure()
     {
-        Get(ApiRoutes.Prompt);
-        AllowAnonymous(); // авторизацію додамо разом для всіх сервісів
+        Get(ApiRoutes.Prompt); // потрібен токен
     }
 
     public override async Task HandleAsync(GetPromptRequest req, CancellationToken ct)
     {
-        if (req.UserId == Guid.Empty)
+        if (!User.TryResolveUserId(req.UserId, out var userId))
         {
-            AddError(r => r.UserId, "UserId is required.");
+            await Send.ForbiddenAsync(ct);
+            return;
         }
-        ThrowIfAnyErrors();
 
-        var prompt = await service.GetPromptAsync(req.UserId, ct);
+        var prompt = await service.GetPromptAsync(userId, ct);
         if (prompt is null)
         {
             await Send.NoContentAsync(ct);
@@ -59,13 +59,12 @@ public sealed class PromptShownEndpoint(PromptService service) : PromptEndpoint<
 {
     public override void Configure()
     {
-        Post(ApiRoutes.PromptShown);
-        AllowAnonymous();
+        Post(ApiRoutes.PromptShown); // потрібен токен; prompt має належати користувачу з токена
     }
 
     public override async Task HandleAsync(PromptActionRequest req, CancellationToken ct)
     {
-        var result = await service.MarkShownAsync(req.PromptId, ct);
+        var result = await service.MarkShownAsync(req.PromptId, User.GetUserId(), ct);
         if (await TrySendFailureAsync(result, ct))
         {
             return;
@@ -84,12 +83,11 @@ public sealed class PromptDismissEndpoint(PromptService service) : PromptEndpoin
     public override void Configure()
     {
         Post(ApiRoutes.PromptDismiss);
-        AllowAnonymous();
     }
 
     public override async Task HandleAsync(PromptActionRequest req, CancellationToken ct)
     {
-        var result = await service.DismissAsync(req.PromptId, ct);
+        var result = await service.DismissAsync(req.PromptId, User.GetUserId(), ct);
         if (await TrySendFailureAsync(result, ct))
         {
             return;
@@ -121,7 +119,6 @@ public sealed class AnswerPromptEndpoint(PromptService service, ProfileService p
     public override void Configure()
     {
         Post(ApiRoutes.PromptAnswer);
-        AllowAnonymous();
     }
 
     public override async Task HandleAsync(AnswerPromptRequest req, CancellationToken ct)
@@ -132,7 +129,7 @@ public sealed class AnswerPromptEndpoint(PromptService service, ProfileService p
         }
         ThrowIfAnyErrors();
 
-        var result = await service.AnswerAsync(req.PromptId, req.Rating, req.Tags, ct);
+        var result = await service.AnswerAsync(req.PromptId, User.GetUserId(), req.Rating, req.Tags, ct);
         if (await TrySendFailureAsync(result, ct))
         {
             return;

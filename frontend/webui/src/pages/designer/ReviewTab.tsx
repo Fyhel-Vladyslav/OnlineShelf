@@ -1,4 +1,5 @@
 import { useState, type FC } from "react";
+import { ReferenceImage } from "@/components/ReferenceImage/ReferenceImage";
 import { Alert, Button, Card, Col, Empty, Pagination, Popconfirm, Row, Segmented, Select, Space, Tag, Typography } from "antd";
 import { DeleteOutlined, ReloadOutlined } from "@ant-design/icons";
 import {
@@ -6,7 +7,6 @@ import {
   outfitStatusLabels,
   PhotoStatus,
   photoStatusLabels,
-  referenceImageUrl,
   referenceSlotLabels,
   type ListPhotosParams,
   type ReferenceItem,
@@ -146,8 +146,8 @@ const PhotoCard: FC<CardProps> = ({ photo, batchId, typeLabel, typeOptions }) =>
       ) : (
         <>
           <div style={{ position: "relative", width: "100%", background: "#111", borderRadius: 4, overflow: "hidden" }}>
-            <img
-              src={referenceImageUrl(photo.bigImage)}
+            <ReferenceImage
+              name={photo.bigImage}
               alt={photo.fileName}
               style={{ display: "block", width: "100%", height: "auto" }}
               loading="lazy"

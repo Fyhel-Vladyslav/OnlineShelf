@@ -139,8 +139,8 @@ public class ReportServiceTests
         _clock.Advance(TimeSpan.FromDays(2));
         var prompts = new PromptService(_db, _clock, _options);
         var prompt = (await prompts.GetPromptAsync(user, default))!;
-        await prompts.MarkShownAsync(prompt.PromptId, default);
-        var result = await prompts.AnswerAsync(prompt.PromptId, rating, tags, default);
+        await prompts.MarkShownAsync(prompt.PromptId, user, default);
+        var result = await prompts.AnswerAsync(prompt.PromptId, user, rating, tags, default);
         Assert.Equal(PromptOutcome.Ok, result.Outcome);
     }
 

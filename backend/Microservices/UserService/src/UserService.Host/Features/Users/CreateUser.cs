@@ -34,16 +34,19 @@ public class CreateUserCommandHandler(
     IRoleResolver roleResolver
     ) : Endpoint<CreateUserCommand, UserDto>
 {
+    private static readonly List<string> DefaultRoles = ["User"];
+
     public override void Configure()
     {
         Post(ApiRoutes.AddUser);
-        AllowAnonymous();
+        AllowAnonymous(); // самореєстрація; токен, якщо є, усе одно розбирається (див. роль Admin нижче)
     }
 
     public override async Task HandleAsync(CreateUserCommand request, CancellationToken ct)
     {
         Log.Information("Got create user request");
-        Log.Debug("-->request: {@Request}", request);
+        // Пароль у лог не потрапляє
+        Log.Debug("-->request: login {Login}, email {Email}", request.newUser.Login, request.newUser.Email);
         var user = FromDTO(request.newUser);
 
         if (!await repos.CheckUserLoginAndEmailUniqueAsync(request.newUser.Login, request.newUser.Email, ct))
@@ -57,8 +60,11 @@ public class CreateUserCommandHandler(
         var newUser = await repos.CreateUserAsync(user, ct);
         Log.Debug("User without roles created: {@NewUser}", newUser);
         
-        Log.Debug("Adding roles: {@Roles}", request.newUser.Roles);
-        await roleResolver.ResolveRolesAsync(request.newUser.Roles, newUser.Id);
+        // Реєстрація відкрита, тож клієнтові не можна довіряти вибір ролей: інакше будь-хто видав би собі Admin.
+        // Ролі з запиту беруться лише від адміністратора (створення користувача з панелі керування).
+        var roles = User.IsAdmin() && request.newUser.Roles is { Count: > 0 } ? request.newUser.Roles : DefaultRoles;
+        Log.Debug("Adding roles: {@Roles}", roles);
+        await roleResolver.ResolveRolesAsync(roles, newUser.Id);
         Log.Debug("Roles successfully added");
         
         Log.Information("New user created: {@NewUser}", newUser);

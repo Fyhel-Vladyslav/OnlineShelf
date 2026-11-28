@@ -20,8 +20,8 @@ internal sealed class GetPhotoByName : Endpoint<GetImageByName>
     public override void Configure()
     {
         Get(ApiRoutes.GetPhotoByName);
-        // Policies("AdminPolicy");
-        AllowAnonymous();
+        // Потрібен токен (фронтенд тягне фото як blob з Authorization). Імена файлів непередбачувані,
+        // але привʼязки фото до власника тут немає: це відома межа, див. PLAN авторизації.
     }
 
         public override async Task<object?> ExecuteAsync(GetImageByName req, CancellationToken ct)

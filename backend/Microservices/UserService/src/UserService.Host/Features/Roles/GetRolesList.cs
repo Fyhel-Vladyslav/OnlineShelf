@@ -24,8 +24,7 @@ sealed class GetRolesListEndpoint : EndpointWithoutRequest<GetRolesListResponse>
     public override void Configure()
     {
         Get(ApiRoutes.GetRoles);
-        AllowAnonymous();
-        // Policies("AdminPolicy");
+        Policies("AdminPolicy");
         Summary(s =>
         {
             s.Summary = "Get list of all roles";

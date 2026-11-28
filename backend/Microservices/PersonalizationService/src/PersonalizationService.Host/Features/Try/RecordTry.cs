@@ -1,4 +1,5 @@
 using FastEndpoints;
+using PersonalizationService.Extentions;
 using PersonalizationService.src.PersonalizationService.Common;
 using PersonalizationService.src.PersonalizationService.Common.Models;
 using PersonalizationService.src.PersonalizationService.Host.Services;
@@ -17,12 +18,19 @@ public sealed class RecordTryEndpoint(TryEventService service, ProfileService pr
 {
     public override void Configure()
     {
-        Post(ApiRoutes.Try);
-        AllowAnonymous(); // авторизацію додамо разом для всіх сервісів
+        Post(ApiRoutes.Try); // потрібен токен
     }
 
     public override async Task HandleAsync(RecordTryRequest req, CancellationToken ct)
     {
+        // userId береться з токена: клієнт може його й надсилати, але він мусить збігатися (адмін може інший)
+        if (!User.TryResolveUserId(req.UserId, out var userId))
+        {
+            await Send.ForbiddenAsync(ct);
+            return;
+        }
+        req = req with { UserId = userId };
+
         foreach (var error in TrySnapshotValidator.Validate(req))
         {
             AddError(error);

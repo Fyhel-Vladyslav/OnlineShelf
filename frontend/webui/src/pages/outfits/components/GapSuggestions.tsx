@@ -2,7 +2,7 @@ import React from 'react';
 import { Alert, Card, Col, Empty, Row, Space, Spin, Tag, Typography } from 'antd';
 import { slotLabels } from '@/api/offers/offersApi';
 import type { SuggestionItem, SuggestionMissingItem } from '@/api/offers/suggestionsApi';
-import { referenceImageUrl } from '@/api/offers/referenceApi';
+import { ReferenceImage } from '@/components/ReferenceImage/ReferenceImage';
 import { useAttributeValues } from '@/hooks/items/useAttributeValues';
 import { useSuggestions } from '@/hooks/offers/useSuggestions';
 import LightSurface from './LightSurface';
@@ -74,8 +74,8 @@ const SuggestionCard: React.FC<{ suggestion: SuggestionItem; typeLabel: (key: nu
     <LightSurface>
       <Card size="small" title="Бракує для образу">
         <div style={{ position: 'relative', width: '100%', background: '#eee', borderRadius: 4, overflow: 'hidden' }}>
-          <img
-            src={referenceImageUrl(suggestion.bigImage)}
+          <ReferenceImage
+            name={suggestion.bigImage}
             alt="Еталонний образ"
             style={{ display: 'block', width: '100%', height: 'auto' }}
             loading="lazy"

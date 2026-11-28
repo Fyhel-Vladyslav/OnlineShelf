@@ -13,8 +13,8 @@ public static class WebApplicationExtensions
             app.UseSwaggerUI();
         }
 
-        // Автентифікації поки немає: усі ендпоінти AllowAnonymous. UseAuthentication/UseAuthorization з'являться
-        // разом із JWT для всіх сервісів.
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.UseFastEndpoints();
         app.MapGrpcService<ProfileGrpcService>();
 

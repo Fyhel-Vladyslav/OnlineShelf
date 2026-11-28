@@ -24,10 +24,11 @@ const Header: React.FC = () => {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // TODO: Replace with actual admin role check from authentication context
-  const isAdmin = true; // Placeholder for admin user check
-  // Посилання для дизайнера лише для ролі Designer. Ролі читаємо з токена напряму: AuthProvider ще не підключено
-  const isDesigner = getUserRoles().includes('Designer');
+  // Ролі читаємо з токена напряму: AuthProvider ще не підключено. Сервіси перевіряють ролі самі, це лише видимість посилань
+  const roles = getUserRoles();
+  const isAdmin = roles.includes('Admin');
+  // Сторінка дизайнера доступна ролям Designer і Admin (як DesignerPolicy на бекенді)
+  const isDesigner = roles.includes('Designer') || isAdmin;
 
   // Закриваємо мобільне меню після переходу на іншу сторінку
   useEffect(() => {

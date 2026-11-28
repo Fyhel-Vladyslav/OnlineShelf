@@ -1,4 +1,5 @@
 using FastEndpoints;
+using OutfitOfferService.Extentions;
 using Microsoft.EntityFrameworkCore;
 using OutfitOfferService.src.OutfitOfferService.Common;
 using OutfitOfferService.src.OutfitOfferService.Common.Models;
@@ -10,7 +11,7 @@ using OutfitOfferService.src.OutfitOfferService.Repository.EfCore.Entities;
 
 namespace OutfitOfferService.src.OutfitOfferService.Host.Features.Reference;
 
-// Маршрути списку, огляду й повтору. Авторизація, як і в інших маршрутах еталонів: AllowAnonymous до появи JWT.
+// Маршрути списку, огляду й повтору. Доступ: дизайнер або адміністратор (DesignerPolicy).
 
 public sealed record PhotoStatusCounts(int Queued, int Processing, int Done, int NoItems, int Failed);
 
@@ -35,7 +36,7 @@ public sealed class ListReferenceBatchesEndpoint(DataContext db) : EndpointWitho
     public override void Configure()
     {
         Get(ApiRoutes.ReferenceBatches);
-        AllowAnonymous();
+        Policies(JwtAuthorizationExtension.DesignerPolicy);
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -99,7 +100,7 @@ public sealed class ListReferencePhotosEndpoint(DataContext db) : Endpoint<ListR
     public override void Configure()
     {
         Get(ApiRoutes.ReferenceBatchPhotos);
-        AllowAnonymous();
+        Policies(JwtAuthorizationExtension.DesignerPolicy);
     }
 
     public override async Task HandleAsync(ListReferencePhotosRequest req, CancellationToken ct)
@@ -162,7 +163,7 @@ public sealed class ApproveReadyEndpoint(DataContext db, TimeProvider time, Refe
     public override void Configure()
     {
         Post(ApiRoutes.ReferenceBatchApproveReady);
-        AllowAnonymous();
+        Policies(JwtAuthorizationExtension.DesignerPolicy);
     }
 
     public override async Task HandleAsync(ApproveReadyRequest req, CancellationToken ct)
@@ -196,7 +197,7 @@ public sealed class RetryReferencePhotoEndpoint(DataContext db, TimeProvider tim
     public override void Configure()
     {
         Post(ApiRoutes.ReferencePhotoRetry);
-        AllowAnonymous();
+        Policies(JwtAuthorizationExtension.DesignerPolicy);
     }
 
     public override async Task HandleAsync(RetryReferencePhotoRequest req, CancellationToken ct)
@@ -241,7 +242,7 @@ public sealed class UpdateReferenceOutfitEndpoint(DataContext db, TimeProvider t
     public override void Configure()
     {
         Patch(ApiRoutes.ReferenceOutfitById);
-        AllowAnonymous();
+        Policies(JwtAuthorizationExtension.DesignerPolicy);
     }
 
     public override async Task HandleAsync(UpdateReferenceOutfitRequest req, CancellationToken ct)
@@ -278,7 +279,7 @@ public sealed class UpdateReferenceItemEndpoint(DataContext db, ReferenceCatalog
     public override void Configure()
     {
         Patch(ApiRoutes.ReferenceItemById);
-        AllowAnonymous();
+        Policies(JwtAuthorizationExtension.DesignerPolicy);
     }
 
     public override async Task HandleAsync(UpdateReferenceItemRequest req, CancellationToken ct)
@@ -334,7 +335,7 @@ public sealed class DeleteReferenceItemEndpoint(DataContext db, ReferenceCatalog
     public override void Configure()
     {
         Delete(ApiRoutes.ReferenceItemById);
-        AllowAnonymous();
+        Policies(JwtAuthorizationExtension.DesignerPolicy);
     }
 
     public override async Task HandleAsync(DeleteReferenceItemRequest req, CancellationToken ct)

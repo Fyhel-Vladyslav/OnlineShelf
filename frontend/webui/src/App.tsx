@@ -55,10 +55,10 @@ function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
-            <Route element={<ProtectedRoute />}> 
+            <Route element={<ProtectedRoute roles={['Admin']} />}> 
               <Route path="/user-management" element={<UserManagementPage />} />
             </Route>
-            <Route element={<ProtectedRoute />}> 
+            <Route element={<ProtectedRoute roles={['Admin']} />}> 
               <Route path="/user-management/edit/:id" element={<UserEditPage />} />
             </Route>
             <Route element={<ProtectedRoute />}> 
@@ -73,7 +73,7 @@ function App() {
             <Route element={<ProtectedRoute />}> 
               <Route path="/outfits" element={<OutfitOfferPage />} />
             </Route>
-            <Route element={<ProtectedRoute />}>
+            <Route element={<ProtectedRoute roles={['Designer', 'Admin']} />}>
               <Route path="/designer" element={<DesignerPage />} />
             </Route>
           </Routes>

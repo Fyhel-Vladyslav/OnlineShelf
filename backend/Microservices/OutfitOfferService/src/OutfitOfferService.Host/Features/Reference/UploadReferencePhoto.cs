@@ -1,4 +1,5 @@
 using FastEndpoints;
+using OutfitOfferService.Extentions;
 using OutfitOfferService.src.OutfitOfferService.Common;
 using OutfitOfferService.src.OutfitOfferService.Host.Services.Reference;
 
@@ -8,7 +9,7 @@ public sealed class UploadReferencePhotoRequest
 {
     public Guid BatchId { get; set; }
 
-    /// <summary>Тимчасово з форми: коли додамо JWT, userId братиметься з токена.</summary>
+    /// <summary>Необов'язковий: власник фото це користувач з токена; якщо тут інший id, дозволено лише адміністратору.</summary>
     public Guid OwnerUserId { get; set; }
 
     public IFormFile File { get; set; } = null!;
@@ -26,15 +27,16 @@ public sealed class UploadReferencePhotoEndpoint(ReferencePhotoIntake intake)
     public override void Configure()
     {
         Post(ApiRoutes.ReferenceBatchPhotos);
-        AllowAnonymous(); // авторизацію додамо разом для всіх сервісів; перед публічним запуском обов'язково закрити
+        Policies(JwtAuthorizationExtension.DesignerPolicy);
         AllowFileUploads();
     }
 
     public override async Task HandleAsync(UploadReferencePhotoRequest req, CancellationToken ct)
     {
-        if (req.OwnerUserId == Guid.Empty)
+        if (!User.TryResolveUserId(req.OwnerUserId, out var ownerUserId))
         {
-            AddError(r => r.OwnerUserId, "OwnerUserId is required.");
+            await Send.ForbiddenAsync(ct);
+            return;
         }
         if (req.File is null || req.File.Length == 0)
         {
@@ -52,7 +54,7 @@ public sealed class UploadReferencePhotoEndpoint(ReferencePhotoIntake intake)
         using var buffer = new MemoryStream((int)req.File.Length);
         await stream.CopyToAsync(buffer, ct);
 
-        var result = await intake.AddAsync(req.OwnerUserId, req.BatchId, req.File.FileName, buffer.ToArray(), ct);
+        var result = await intake.AddAsync(ownerUserId, req.BatchId, req.File.FileName, buffer.ToArray(), ct);
         switch (result.Outcome)
         {
             case IntakeOutcome.Queued:

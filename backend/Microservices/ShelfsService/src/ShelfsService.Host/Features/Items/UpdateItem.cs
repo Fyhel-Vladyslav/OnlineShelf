@@ -41,6 +41,7 @@ internal sealed class UpdateItemCommandValidator : AbstractValidator<UpdateItemC
 }
 public class UpdateItemCommandHandler(
     IItemRepository repos,
+    IShelfsRepository shelfsRepos,
     ImageProcessor.ImageProcessorClient imageClient,
     IImageAnalyzer imageAnalyzer
     ) : Endpoint<UpdateItemCommand, ItemDto>
@@ -63,10 +64,21 @@ public class UpdateItemCommandHandler(
 
         var item = await repos.GetItemByIdAsync(request.Id);
 
-        if (item == null)
+        if (item == null || !User.CanActFor(item.UserId))
         {
             await Send.NotFoundAsync(cancellation: ct);
             return;
+        }
+
+        // Річ можна перенести лише на полицю її власника
+        if (request.ShelfId != item.ShelfId)
+        {
+            var shelf = await shelfsRepos.GetShelfByIdAsync(request.ShelfId, ct);
+            if (shelf is null || shelf.UserId != item.UserId)
+            {
+                await Send.NotFoundAsync(cancellation: ct);
+                return;
+            }
         }
 
         SetItemFromDTO(item, request);

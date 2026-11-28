@@ -1,4 +1,5 @@
 using FastEndpoints;
+using OutfitOfferService.Extentions;
 using Microsoft.Extensions.Options;
 using OutfitOfferService.src.OutfitOfferService.Common;
 using OutfitOfferService.src.OutfitOfferService.Common.Models;
@@ -10,7 +11,7 @@ namespace OutfitOfferService.src.OutfitOfferService.Host.Features.Suggestions;
 
 public sealed class GetSuggestionsRequest
 {
-    /// <summary>Тимчасово з query: коли додамо JWT, userId братиметься з токена.</summary>
+    /// <summary>Необов'язковий: userId береться з токена, а якщо тут він є, то мусить збігатися з токеном (адмін може інший).</summary>
     public Guid UserId { get; set; }
     public int? TopN { get; set; }
 }
@@ -52,19 +53,18 @@ public sealed class GetSuggestionsEndpoint(
 {
     public override void Configure()
     {
-        Get(ApiRoutes.Suggestions);
-        AllowAnonymous(); // авторизацію додамо разом для всіх сервісів
+        Get(ApiRoutes.Suggestions); // потрібен токен
     }
 
     public override async Task HandleAsync(GetSuggestionsRequest req, CancellationToken ct)
     {
-        if (req.UserId == Guid.Empty)
+        if (!User.TryResolveUserId(req.UserId, out var userId))
         {
-            AddError(r => r.UserId, "UserId is required.");
+            await Send.ForbiddenAsync(ct);
+            return;
         }
-        ThrowIfAnyErrors();
 
-        var result = await service.SuggestAsync(req.UserId, req.TopN ?? options.Value.DefaultTopN, ct);
+        var result = await service.SuggestAsync(userId, req.TopN ?? options.Value.DefaultTopN, ct);
 
         var response = new GetSuggestionsResponse(
             result.Suggestions.Select(ToResponse).ToList(),

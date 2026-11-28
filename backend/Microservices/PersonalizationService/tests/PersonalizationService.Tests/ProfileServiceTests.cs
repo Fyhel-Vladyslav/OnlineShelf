@@ -41,7 +41,7 @@ public class ProfileServiceTests
     {
         var prompt = await Prompts.GetPromptAsync(_user, default);
         Assert.NotNull(prompt);
-        var result = await Prompts.AnswerAsync(prompt.PromptId, rating, [], default);
+        var result = await Prompts.AnswerAsync(prompt.PromptId, _user, rating, [], default);
         Assert.Equal(PromptOutcome.Ok, result.Outcome);
     }
 

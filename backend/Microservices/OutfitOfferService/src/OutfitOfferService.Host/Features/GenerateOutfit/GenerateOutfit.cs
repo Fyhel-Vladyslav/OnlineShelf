@@ -1,4 +1,5 @@
 using FastEndpoints;
+using OutfitOfferService.Extentions;
 using Grpc.Core;
 using Microsoft.Extensions.Options;
 using OutfitOfferService.OutfitOfferService.Common.Enums;
@@ -10,7 +11,7 @@ namespace OutfitOfferService.OutfitOfferService.Host.Features.GenerateOutfit;
 
 public sealed record GenerateOutfitRequest
 {
-    /// <summary>Тимчасово з тіла запиту: коли додамо JWT, userId братиметься з токена.</summary>
+    /// <summary>Необов'язковий: userId береться з токена, а якщо тут він є, то мусить збігатися з токеном (адмін може інший).</summary>
     public Guid UserId { get; init; }
     public double? Latitude { get; init; }
     public double? Longitude { get; init; }
@@ -64,15 +65,15 @@ public sealed class GenerateOutfitEndpoint(
 {
     public override void Configure()
     {
-        Post(ApiRoutes.GenerateOutfits);
-        AllowAnonymous(); // авторизацію додамо разом для всіх сервісів
+        Post(ApiRoutes.GenerateOutfits); // потрібен токен
     }
 
     public override async Task HandleAsync(GenerateOutfitRequest req, CancellationToken ct)
     {
-        if (req.UserId == Guid.Empty)
+        if (!User.TryResolveUserId(req.UserId, out var userId))
         {
-            AddError(r => r.UserId, "UserId is required.");
+            await Send.ForbiddenAsync(ct);
+            return;
         }
         if (req.Latitude.HasValue != req.Longitude.HasValue)
         {
@@ -86,7 +87,7 @@ public sealed class GenerateOutfitEndpoint(
         {
             result = await orchestrator.GenerateAsync(new GenerateOfferCommand
             {
-                UserId = req.UserId,
+                UserId = userId,
                 Latitude = req.Latitude,
                 Longitude = req.Longitude,
                 IncludeItemIds = req.IncludeItemIds,

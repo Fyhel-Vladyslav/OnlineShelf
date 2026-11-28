@@ -28,8 +28,8 @@ public sealed record UpdateShelfCommand(UpdateShelfDto shelfDto) : IRequest<Erro
 
         public override void Configure()
         {
+            // Потрібен токен; перейменувати можна лише свою полицю (або адміну)
             Put(ApiRoutes.UpdateShelf);
-            AllowAnonymous();
         }
 
         public override async Task HandleAsync(UpdateShelfCommand request, CancellationToken ct)
@@ -42,7 +42,7 @@ public sealed record UpdateShelfCommand(UpdateShelfDto shelfDto) : IRequest<Erro
 
         var shelf = await repos.GetShelfByIdAsync(request.shelfDto.Id);
 
-            if (shelf == null)
+            if (shelf == null || !User.CanActFor(shelf.UserId))
             {
                 await Send.NotFoundAsync(cancellation: ct);
                 return;

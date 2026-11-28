@@ -1,5 +1,6 @@
 using System.Globalization;
 using FastEndpoints;
+using PersonalizationService.Extentions;
 using Microsoft.Extensions.Options;
 using PersonalizationService.src.PersonalizationService.Common;
 using PersonalizationService.src.PersonalizationService.Host.Services;
@@ -15,14 +16,14 @@ public sealed class SummaryReportRequest
 
 /// <summary>
 /// GET /personalization/reports/summary: моніторинг відгуку (кореляція скору моделі з оцінками, розподіл тегів, позиції,
-/// ефект персоналізації). Поки авторизації немає, як і решта ендпоінтів: перед публічним запуском закрити роллю.
+/// ефект персоналізації). Лише адміністратор (AdminPolicy).
 /// </summary>
 public sealed class SummaryReportEndpoint(ReportService reports) : Endpoint<SummaryReportRequest, SummaryReport>
 {
     public override void Configure()
     {
         Get(ApiRoutes.ReportSummary);
-        AllowAnonymous();
+        Policies(JwtAuthorizationExtension.AdminPolicy);
     }
 
     public override async Task HandleAsync(SummaryReportRequest req, CancellationToken ct)
@@ -54,7 +55,7 @@ public sealed class ReplayReportEndpoint(ReportService reports, IOptions<Persona
     public override void Configure()
     {
         Get(ApiRoutes.ReportReplay);
-        AllowAnonymous();
+        Policies(JwtAuthorizationExtension.AdminPolicy);
     }
 
     public override async Task HandleAsync(ReplayReportRequest req, CancellationToken ct)

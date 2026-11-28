@@ -161,7 +161,7 @@ public class PromptServiceTests
         var prompt = (await Get())!;
         var shownAt = _clock.GetUtcNow().UtcDateTime;
 
-        var result = await Prompts.MarkShownAsync(prompt.PromptId, default);
+        var result = await Prompts.MarkShownAsync(prompt.PromptId, _user, default);
 
         Assert.Equal(PromptOutcome.Ok, result.Outcome);
         Assert.Equal(PromptStatus.Shown, result.Value!.Status);
@@ -175,7 +175,7 @@ public class PromptServiceTests
         await TryOutfitAsync();
         Wait(Days(2));
         var prompt = (await Get())!;
-        await Prompts.MarkShownAsync(prompt.PromptId, default);
+        await Prompts.MarkShownAsync(prompt.PromptId, _user, default);
 
         Wait(TimeSpan.FromMinutes(20));
         var again = await Get();
@@ -189,10 +189,10 @@ public class PromptServiceTests
         await TryOutfitAsync();
         Wait(Days(2));
         var prompt = (await Get())!;
-        await Prompts.MarkShownAsync(prompt.PromptId, default);
+        await Prompts.MarkShownAsync(prompt.PromptId, _user, default);
 
         Wait(TimeSpan.FromMinutes(10));
-        var second = await Prompts.MarkShownAsync(prompt.PromptId, default);
+        var second = await Prompts.MarkShownAsync(prompt.PromptId, _user, default);
 
         Assert.Equal(1, second.Value!.AskedCount);
         Assert.Equal(0, (await Schedule()).DismissStreak);
@@ -204,7 +204,7 @@ public class PromptServiceTests
         await TryOutfitAsync();
         Wait(Days(2));
         var prompt = (await Get())!;
-        await Prompts.MarkShownAsync(prompt.PromptId, default);
+        await Prompts.MarkShownAsync(prompt.PromptId, _user, default);
         Wait(Hours(2));
         await TryOutfitAsync();
         Wait(Days(1.5));
@@ -223,9 +223,9 @@ public class PromptServiceTests
         await TryOutfitAsync();
         Wait(Days(2));
         var prompt = (await Get())!;
-        var shown = await Prompts.MarkShownAsync(prompt.PromptId, default);
+        var shown = await Prompts.MarkShownAsync(prompt.PromptId, _user, default);
 
-        var dismissed = await Prompts.DismissAsync(prompt.PromptId, default);
+        var dismissed = await Prompts.DismissAsync(prompt.PromptId, _user, default);
 
         Assert.Equal(PromptStatus.Dismissed, dismissed.Value!.Status);
         var schedule = await Schedule();
@@ -239,13 +239,13 @@ public class PromptServiceTests
         await TryOutfitAsync();
         Wait(Days(2));
         var prompt = (await Get())!;
-        await Prompts.MarkShownAsync(prompt.PromptId, default);
-        await Prompts.DismissAsync(prompt.PromptId, default);
+        await Prompts.MarkShownAsync(prompt.PromptId, _user, default);
+        await Prompts.DismissAsync(prompt.PromptId, _user, default);
 
         Wait(Days(3.1));
         var again = await Get();
         var shownAt = _clock.GetUtcNow().UtcDateTime;
-        var second = await Prompts.MarkShownAsync(again!.PromptId, default);
+        var second = await Prompts.MarkShownAsync(again!.PromptId, _user, default);
 
         Assert.Equal(prompt.PromptId, again.PromptId);
         Assert.Equal(2, second.Value!.AskedCount);
@@ -258,12 +258,12 @@ public class PromptServiceTests
         await TryOutfitAsync();
         Wait(Days(2));
         var prompt = (await Get())!;
-        await Prompts.MarkShownAsync(prompt.PromptId, default);
-        await Prompts.DismissAsync(prompt.PromptId, default);
+        await Prompts.MarkShownAsync(prompt.PromptId, _user, default);
+        await Prompts.DismissAsync(prompt.PromptId, _user, default);
         Wait(Days(3.1));
-        await Prompts.MarkShownAsync(prompt.PromptId, default);
+        await Prompts.MarkShownAsync(prompt.PromptId, _user, default);
 
-        var dismissed = await Prompts.DismissAsync(prompt.PromptId, default);
+        var dismissed = await Prompts.DismissAsync(prompt.PromptId, _user, default);
 
         Assert.Equal(PromptStatus.Expired, dismissed.Value!.Status);
         Wait(Days(8));
@@ -276,14 +276,14 @@ public class PromptServiceTests
         await TryOutfitAsync();
         Wait(Days(2));
         var first = (await Get())!;
-        await Prompts.MarkShownAsync(first.PromptId, default);   // streak 0, пауза 3 дні, користувач ігнорує
+        await Prompts.MarkShownAsync(first.PromptId, _user, default);   // streak 0, пауза 3 дні, користувач ігнорує
         Wait(Hours(2));
         await TryOutfitAsync();
         Wait(Days(3.5));
 
         var next = (await Get())!;
         var shownAt = _clock.GetUtcNow().UtcDateTime;
-        var shown = await Prompts.MarkShownAsync(next.PromptId, default);
+        var shown = await Prompts.MarkShownAsync(next.PromptId, _user, default);
 
         Assert.NotNull(shown.Value);
         Assert.Equal(PromptStatus.Dismissed, (await PromptRow(first.PromptId)).Status);
@@ -302,7 +302,7 @@ public class PromptServiceTests
             Wait(Days(1.1));
             var prompt = (await Get())!;
             var shownAt = _clock.GetUtcNow().UtcDateTime;
-            var shown = await Prompts.MarkShownAsync(prompt.PromptId, default);
+            var shown = await Prompts.MarkShownAsync(prompt.PromptId, _user, default);
             pauses.Add(shown.Value!.NextAllowedAt!.Value - shownAt);
             Wait(pauses[^1] + Hours(1));
         }
@@ -317,7 +317,7 @@ public class PromptServiceTests
         Wait(Days(2));
         var prompt = (await Get())!;
 
-        var result = await Prompts.DismissAsync(prompt.PromptId, default);
+        var result = await Prompts.DismissAsync(prompt.PromptId, _user, default);
 
         Assert.Equal(PromptOutcome.Conflict, result.Outcome);
     }
@@ -330,13 +330,13 @@ public class PromptServiceTests
         await TryOutfitAsync();
         Wait(Days(2));
         var prompt = (await Get())!;
-        await Prompts.MarkShownAsync(prompt.PromptId, default);
-        await Prompts.DismissAsync(prompt.PromptId, default);    // streak 1
+        await Prompts.MarkShownAsync(prompt.PromptId, _user, default);
+        await Prompts.DismissAsync(prompt.PromptId, _user, default);    // streak 1
         Wait(Days(3.1));
-        await Prompts.MarkShownAsync(prompt.PromptId, default);
+        await Prompts.MarkShownAsync(prompt.PromptId, _user, default);
         var answeredAt = _clock.GetUtcNow().UtcDateTime;
 
-        var result = await Prompts.AnswerAsync(prompt.PromptId, 2, ["colors_clash", "too_boring"], default);
+        var result = await Prompts.AnswerAsync(prompt.PromptId, _user, 2, ["colors_clash", "too_boring"], default);
 
         Assert.Equal(PromptOutcome.Ok, result.Outcome);
         var response = await _db.FeedbackResponses.Include(r => r.Tags).SingleAsync();
@@ -354,9 +354,9 @@ public class PromptServiceTests
         await TryOutfitAsync();
         Wait(Days(2));
         var prompt = (await Get())!;
-        await Prompts.AnswerAsync(prompt.PromptId, 5, [], default);
+        await Prompts.AnswerAsync(prompt.PromptId, _user, 5, [], default);
 
-        var second = await Prompts.AnswerAsync(prompt.PromptId, 4, [], default);
+        var second = await Prompts.AnswerAsync(prompt.PromptId, _user, 4, [], default);
 
         Assert.Equal(PromptOutcome.Conflict, second.Outcome);
         Assert.Equal(1, await _db.FeedbackResponses.CountAsync());
@@ -371,8 +371,8 @@ public class PromptServiceTests
         (await _db.FeedbackTags.SingleAsync(t => t.Code == "uncomfortable")).IsActive = false;
         await _db.SaveChangesAsync();
 
-        var unknown = await Prompts.AnswerAsync(prompt.PromptId, 1, ["no_such_tag"], default);
-        var inactive = await Prompts.AnswerAsync(prompt.PromptId, 1, ["uncomfortable"], default);
+        var unknown = await Prompts.AnswerAsync(prompt.PromptId, _user, 1, ["no_such_tag"], default);
+        var inactive = await Prompts.AnswerAsync(prompt.PromptId, _user, 1, ["uncomfortable"], default);
 
         Assert.Equal(PromptOutcome.Invalid, unknown.Outcome);
         Assert.Equal(PromptOutcome.Invalid, inactive.Outcome);
@@ -386,7 +386,7 @@ public class PromptServiceTests
         Wait(Days(2));
         var prompt = (await Get())!;
 
-        var result = await Prompts.AnswerAsync(prompt.PromptId, 3, ["other", "other"], default);
+        var result = await Prompts.AnswerAsync(prompt.PromptId, _user, 3, ["other", "other"], default);
 
         Assert.Equal(PromptOutcome.Ok, result.Outcome);
         Assert.Equal(1, await _db.FeedbackResponseTags.CountAsync());
@@ -398,7 +398,7 @@ public class PromptServiceTests
         await TryOutfitAsync();
         Wait(Days(2));
         var prompt = (await Get())!;
-        await Prompts.AnswerAsync(prompt.PromptId, 5, [], default);
+        await Prompts.AnswerAsync(prompt.PromptId, _user, 5, [], default);
 
         Wait(Days(4));
 
@@ -410,9 +410,9 @@ public class PromptServiceTests
     {
         var id = Guid.NewGuid();
 
-        Assert.Equal(PromptOutcome.NotFound, (await Prompts.MarkShownAsync(id, default)).Outcome);
-        Assert.Equal(PromptOutcome.NotFound, (await Prompts.DismissAsync(id, default)).Outcome);
-        Assert.Equal(PromptOutcome.NotFound, (await Prompts.AnswerAsync(id, 5, [], default)).Outcome);
+        Assert.Equal(PromptOutcome.NotFound, (await Prompts.MarkShownAsync(id, _user, default)).Outcome);
+        Assert.Equal(PromptOutcome.NotFound, (await Prompts.DismissAsync(id, _user, default)).Outcome);
+        Assert.Equal(PromptOutcome.NotFound, (await Prompts.AnswerAsync(id, _user, 5, [], default)).Outcome);
     }
 
     // ---- один prompt на образ у вікні TTL

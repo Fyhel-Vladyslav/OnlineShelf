@@ -23,6 +23,7 @@ namespace OutfitOfferService.Extentions
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration,
             IHostEnvironment env)
         {
+            services.AddJwtAuthorization(configuration);
             services.AddControllers();
             services.AddEndpointsApiExplorer();
             services.AddSwaggerGen();
