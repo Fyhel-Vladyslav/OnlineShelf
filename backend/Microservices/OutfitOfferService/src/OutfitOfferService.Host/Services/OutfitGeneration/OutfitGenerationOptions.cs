@@ -10,6 +10,12 @@ public sealed class OutfitGenerationOptions
     /// <summary>Скільки кандидатів першого слота беремо в пошук (обулені, бо на першому кроці ще нема що оцінювати).</summary>
     public int MaxFirstSlotCandidates { get; set; } = 50;
 
+    /// <summary>
+    /// Версія моделі скорера, яку OfferService віддає у відповіді генерації (для знімка «Спробую»).
+    /// OutfitNetworkService версії не повертає, тому її задають вручну разом із заміною Models/*.onnx.
+    /// </summary>
+    public string ScorerModelVersion { get; set; } = "unversioned";
+
     public int DefaultTopN { get; set; } = 5;
     public int MaxTopN { get; set; } = 20;
 

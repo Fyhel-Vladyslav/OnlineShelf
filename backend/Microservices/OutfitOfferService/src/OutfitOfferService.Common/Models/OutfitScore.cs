@@ -9,8 +9,16 @@ public sealed record OutfitScore(
     double GraphLevelScore,
     double PenaltyMultiplier,
     IReadOnlyDictionary<string, double> AppliedPenalties,
-    IReadOnlyList<PairwiseScore> PairwiseScores)
+    IReadOnlyList<PairwiseScore> PairwiseScores,
+    double PersonalMultiplier = 1.0,
+    double? ModelScore = null)
 {
+    /// <summary>
+    /// Сирий скор моделі до персональних множників і бонусу еталонів (FinalScore після них міняється). Для моніторингу
+    /// кореляції моделі з оцінками користувачів; null означає, що множників не було й він дорівнює FinalScore скорера.
+    /// </summary>
+    public double RawModelScore => ModelScore ?? FinalScore;
+
     public static readonly OutfitScore Empty = new(0, 0, 1, new Dictionary<string, double>(), []);
 }
 

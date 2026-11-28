@@ -3,6 +3,46 @@
 Один рядок на кожну тематичну зміну в коді, нові записи зверху в поточній даті.
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
+## 2026-11-28
+- Added monitoring reports: GET /personalization/reports/summary with tries by position and scorer version, prompt answer rate, rating distribution, tag and tag-category shares, correlation of the model score with ratings (Pearson, Spearman, terciles) per scorer version, and ratings by applied personal multiplier (PersonalizationService Features/Reports, ReportService)
+- Added GET /personalization/reports/replay: prequential offline evaluation of gamma, prior k and half-life over stored try snapshots, comparing the rank of the chosen outfit with and without the profile (PersonalizationService ReplayEvaluator)
+- Changed ProfileService to use the shared ProfileMath.TryDeltas, also used by the replay evaluator (PersonalizationService ProfileMath)
+- Added unit tests of report math, replay evaluation and the summary report (PersonalizationService.Tests ReportTests)
+- Added personalization in outfit generation: PersonalizedOutfitScorer decorates the model scorer inside beam search, FinalScore = ModelScore × m_outfit with m_outfit from group means of feature multipliers clamped to [0.7, 1.3]; transparent without a leased profile, so Gap Analysis and warmup are unaffected (OutfitOfferService Host Services Personalization)
+- Added PersonalizationProfileClient-style GrpcPersonalizationProfileProvider with a 300 ms deadline and personalization.proto client generated from the PersonalizationService file (OutfitOfferService Services Grpc, csproj)
+- Changed OutfitOfferOrchestrator to request the profile in parallel with weather and wardrobe, lease it for generation only and fall back to neutral multipliers with a warning on any failure or deadline (OutfitOfferService OutfitOfferOrchestrator)
+- Added OutfitScore.ModelScore (raw model score) and modelScore in the /offers/generate response, optional modelScore in the try snapshot (OutfitOfferService, PersonalizationService)
+- Added Personalization settings and GrpcSettings:PersonalizationServiceUrl (port 8082) and compose wiring (OutfitOfferService appsettings.json, docker-compose.yml)
+- Added best-effort profile refresh right after a try and an answer, and a warmup of the GetProfile and prompt paths on start (PersonalizationService ProfileRefresh, ProfileWarmupService)
+- Added unit tests of the outfit multiplier, the decorator, ranking through beam search and orchestrator fallback, cancellation and disabled mode (OutfitOfferService.Tests PersonalizationTests)
+- Added profile counters: profile_features (chosen, expected, rating sums per user and feature key with half-life decay) and user_profiles (user rating mean, accounted tries), plus ProfileApplied flags on try_events and feedback_responses, migration AddProfileFeatures (PersonalizationService Repository.EfCore)
+- Added ProfileMath and FeatureKeys: item/color/pattern/slot keys without item key for virtual items, position shares q_pos, lift with prior, rating signal centered by the user's mean, clamped multiplier, decay (PersonalizationService Host Services Profile)
+- Added ProfileService that lazily applies unaccounted try events and answers under a per-user advisory lock and computes multipliers on read; the profile can be rebuilt by clearing counters and flags (PersonalizationService Host Services Profile)
+- Added gRPC GetProfile with personalization.proto on a separate h2c port 8082 next to REST 8080 (PersonalizationService Protos, Grpc ProfileGrpcService, Kestrel settings, Dockerfile)
+- Added profile parameters PositionWeights, PriorK, RatingPriorK, Gamma, RatingWeight, HalfLifeDays, MinMultiplier, MaxMultiplier to the Personalization options (PersonalizationService appsettings.json)
+- Added unit tests of formulas, feature keys, profile building, idempotency, rebuild, bounds, decay and ratings (PersonalizationService.Tests ProfileMathTests, ProfileServiceTests)
+- Added feedback prompt tables feedback_prompts, prompt_schedule, feedback_responses and feedback_response_tags with migration AddFeedbackPrompts (PersonalizationService Repository.EfCore)
+- Added PromptService with the pop-up schedule: one prompt per try event and per outfit within the TTL, minimum delay after the click, 3 → 7 → 14 day pauses, implicit and explicit dismiss, expiry after the maximum number of asks (PersonalizationService Host Services PromptService)
+- Added GET /personalization/prompt (read-only, 204 when nothing to show) and POST /personalization/prompt/{id}/shown, /answer and /dismiss (PersonalizationService Features/Prompt)
+- Added Personalization options section: PopupIntervalsDays, MinDelayAfterTryHours, PromptTtlDays, MaxAsksPerPrompt, PromptReshowWindowMinutes (PersonalizationService appsettings.json, PersonalizationOptions)
+- Added unit tests of the pop-up rules, answers and tag validation with a controllable clock (PersonalizationService.Tests PromptServiceTests)
+- Added PersonalizationService skeleton: FastEndpoints host, EF Core context with schema personalization_service in the shared onlineShelf_db, Dockerfile, settings (PersonalizationService)
+- Added automatic database initialization on start: create schema, apply migrations, seed the feedback tag directory idempotently in every environment, with wait-for-database retry (PersonalizationService DbInitializationExtention, DatabaseSeeder)
+- Added migration InitialTryEventsAndTags with try_events (unique user + generation + chosen outfit) and feedback_tags (PersonalizationService Repository.EfCore Migrations)
+- Added POST /personalization/try with snapshot validation, outfitKey recomputation and idempotent storage (duplicate: true on repeated click) (PersonalizationService Features/Try, TrySnapshotValidator, TryEventService)
+- Added GET /personalization/tags returning active feedback tag codes (PersonalizationService Features/Tags)
+- Added OutfitKey copy with the shared reference test vector (PersonalizationService Common Models)
+- Added generationId, scorerVersion and outfitKey to /offers/suggestions, itemId and pattern for missing items, colors and pattern for matched items, so virtual outfits can be tried (OutfitOfferService GetSuggestions)
+- Changed virtual item id in Gap Analysis candidates from a random Guid to the reference item id, to keep outfitKey stable (OutfitOfferService GapSuggestionService)
+- Added personalizationservice to docker-compose, /personalization/{everything} route to Gateway and projects to the solution (docker-compose.yml, ocelot.json, Microservices.sln)
+- Added unit tests of snapshot validation, try idempotency, tag seeding and suggestion try fields (PersonalizationService.Tests, OutfitOfferService.Tests SuggestionTryFieldsTests)
+
+## 2026-11-27
+- Added generationId, scorerVersion, per-outfit outfitKey and personalMultiplier, and per-item colorMain/colorSecond/pattern to the /offers/generate response (OutfitOfferService GenerateOutfit)
+- Added OutfitKey (SHA-256 of ordinal-sorted item ids, first 16 bytes in hex) and used it for candidate deduplication in beam search (OutfitOfferService Common Models OutfitKey, BeamSearchOutfitGenerator)
+- Added OutfitScore.PersonalMultiplier (default 1.0) and OutfitGenerationOptions.ScorerModelVersion (OutfitOfferService)
+- Added unit tests of OutfitKey (reference vector, order independence) and response mapping (OutfitOfferService.Tests OutfitKeyTests)
+
 ## 2026-11-24
 - Fixed ShelfsService crash on an empty database: schema, migrations and seed now run before the pipeline is built, because AttributeResolver reads the dictionaries when endpoints are created (ShelfsService Program.cs, DbInitializationExtention)
 - Changed DB initialization from a hosted service to InitializeShelfDatabaseAsync with wait-for-database retry; it now runs in every environment, not only Development (ShelfsService DbInitializationExtention, WebApplicationExtensions, ShelfsExtention)

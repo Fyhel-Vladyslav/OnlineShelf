@@ -10,9 +10,11 @@ using OutfitOfferService.src.OutfitOfferService.Host.Features.GetWeather;
 using OutfitOfferService.src.OutfitOfferService.Host.Features.Services;
 using OutfitOfferService.src.OutfitOfferService.Host.Services.Grpc;
 using OutfitOfferService.src.OutfitOfferService.Host.Services.OutfitGeneration;
+using OutfitOfferService.src.OutfitOfferService.Host.Services.Personalization;
 using OutfitOfferService.src.OutfitOfferService.Host.Services.Suggestions;
 using NetworkClient = OutfitNetworkService.Protos.OutfitNetworkService.OutfitNetworkServiceClient;
 using WardrobeClient = ShelfsService.Protos.Wardrobe.WardrobeClient;
+using PersonalizationClient = PersonalizationService.Protos.PersonalizationService.PersonalizationServiceClient;
 
 namespace OutfitOfferService.Extentions
 {
@@ -44,7 +46,21 @@ namespace OutfitOfferService.Extentions
                 o.Address = new Uri(configuration["GrpcSettings:OutfitNetworkServiceUrl"] ?? "http://outfitnetworkservice:8080"));
 
             services.AddScoped<IWardrobeProvider, ShelfsWardrobeProvider>();
-            services.AddScoped<IOutfitScorer, NetworkOutfitScorer>();
+
+            // --- Персональні множники: профіль з PersonalizationService (окремий h2c-порт gRPC) ---
+            services.Configure<PersonalizationOptions>(configuration.GetSection(PersonalizationOptions.SectionName));
+            services.AddGrpcClient<PersonalizationClient>(o =>
+                o.Address = new Uri(configuration["GrpcSettings:PersonalizationServiceUrl"] ?? "http://personalizationservice:8082"));
+            services.AddScoped<IPersonalizationProfileProvider, GrpcPersonalizationProfileProvider>();
+            services.AddScoped<IPersonalizationContext, PersonalizationContext>();
+
+            // IOutfitScorer = персоналізація поверх моделі; без профілю в контексті (Gap Analysis, прогрів) вона прозора
+            services.AddScoped<NetworkOutfitScorer>();
+            services.AddScoped<IOutfitScorer>(sp => new PersonalizedOutfitScorer(
+                sp.GetRequiredService<NetworkOutfitScorer>(),
+                sp.GetRequiredService<IPersonalizationContext>(),
+                sp.GetRequiredService<ISlotResolver>(),
+                sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<PersonalizationOptions>>()));
 
             // --- Бізнес-логіка підбору образу ---
             services.Configure<OutfitGenerationOptions>(configuration.GetSection(OutfitGenerationOptions.SectionName));
