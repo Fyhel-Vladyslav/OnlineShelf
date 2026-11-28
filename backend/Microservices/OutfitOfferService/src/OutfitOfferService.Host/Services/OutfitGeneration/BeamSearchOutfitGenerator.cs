@@ -59,7 +59,7 @@ public sealed class BeamSearchOutfitGenerator(
         }
 
         var candidates = outfits
-            .DistinctBy(o => string.Join('|', o.Items.Select(i => i.Item.Id).Order()))
+            .DistinctBy(o => OutfitKey.Compute(o.Items.Select(i => i.Item.Id)))
             .OrderByDescending(o => o.Score.FinalScore)
             .ToList();
 

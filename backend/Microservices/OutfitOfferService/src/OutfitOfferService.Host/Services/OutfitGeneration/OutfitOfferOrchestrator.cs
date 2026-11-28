@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using OutfitOfferService.src.OutfitOfferService.Common.Interfaces;
 using OutfitOfferService.src.OutfitOfferService.Common.Models;
 using OutfitOfferService.src.OutfitOfferService.Host.Features.Services;
+using OutfitOfferService.src.OutfitOfferService.Host.Services.Personalization;
 
 namespace OutfitOfferService.src.OutfitOfferService.Host.Services.OutfitGeneration;
 
@@ -41,8 +42,14 @@ public sealed class OutfitOfferOrchestrator(
     IOutfitGenerator outfitGenerator,
     IOptions<OutfitGenerationOptions> options,
     TimeProvider timeProvider,
-    ILogger<OutfitOfferOrchestrator> logger) : IOutfitOfferOrchestrator
+    ILogger<OutfitOfferOrchestrator> logger,
+    IPersonalizationProfileProvider? profileProvider = null,
+    IPersonalizationContext? personalizationContext = null,
+    IOptions<PersonalizationOptions>? personalizationOptions = null) : IOutfitOfferOrchestrator
 {
+    private const string PersonalizationUnavailableWarning =
+        "Personalization is unavailable; outfits are ranked without personal multipliers.";
+
     public async Task<OfferResult> GenerateAsync(GenerateOfferCommand command, CancellationToken cancellationToken = default)
     {
         var settings = options.Value;
@@ -50,7 +57,15 @@ public sealed class OutfitOfferOrchestrator(
 
         var weatherTask = GetWeatherAsync(command, warnings, cancellationToken);
         var wardrobeTask = wardrobeProvider.GetWardrobeAsync(command.UserId, command.OnlyFavorite, cancellationToken);
-        await Task.WhenAll(weatherTask, wardrobeTask);
+        // Профіль не залежить від гардероба й погоди: просимо його паралельно, щоб дедлайн не додавав затримки
+        var profileTask = GetProfileAsync(command.UserId, cancellationToken);
+        await Task.WhenAll(weatherTask, wardrobeTask, profileTask);
+
+        var (profile, profileWarning) = profileTask.Result;
+        if (profileWarning is not null)
+        {
+            warnings.Add(profileWarning);
+        }
 
         var weather = weatherTask.Result;
         var wardrobe = wardrobeTask.Result;
@@ -84,16 +99,43 @@ public sealed class OutfitOfferOrchestrator(
         }
 
         var topN = Math.Clamp(command.TopN ?? settings.DefaultTopN, 1, settings.MaxTopN);
-        var generation = await outfitGenerator.GenerateAsync(pool, topN, cancellationToken);
+        OutfitGenerationResult generation;
+        using (personalizationContext?.Lease(profile))
+        {
+            generation = await outfitGenerator.GenerateAsync(pool, topN, cancellationToken);
+        }
         warnings.AddRange(generation.Warnings);
 
         logger.LogInformation(
-            "Generated {OutfitCount} outfits for user {UserId} from {WardrobeCount} items (season phase {SeasonPhase}, weather {Weather})",
-            generation.Outfits.Count, command.UserId, wardrobe.Count, seasonPhase, weather?.Condition);
+            "Generated {OutfitCount} outfits for user {UserId} from {WardrobeCount} items (season phase {SeasonPhase}, weather {Weather}, personalization {Personalization})",
+            generation.Outfits.Count, command.UserId, wardrobe.Count, seasonPhase, weather?.Condition,
+            profile is null ? "off" : $"{profile.Multipliers.Count} multipliers from {profile.TryEventsCount} tries");
 
         return new OfferResult(generation.Outfits, weather, seasonPhase, warnings, []);
 
         OfferResult Fail(string error) => new([], weather, seasonPhase, warnings, [error]);
+    }
+
+    /// <summary>
+    /// Профіль для персоналізації або (null, попередження), якщо його не вдалося отримати: збій чи вичерпаний дедлайн
+    /// не ламають генерацію, вона йде з нейтральними множниками. Скасування запиту клієнтом пробрасується.
+    /// </summary>
+    private async Task<(PersonalProfile? Profile, string? Warning)> GetProfileAsync(Guid userId, CancellationToken ct)
+    {
+        if (profileProvider is null || personalizationOptions?.Value.Enabled == false)
+        {
+            return (null, null);
+        }
+
+        try
+        {
+            return (await profileProvider.GetProfileAsync(userId, ct), null);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Personalization profile is unavailable, continuing with neutral multipliers");
+            return (null, PersonalizationUnavailableWarning);
+        }
     }
 
     private async Task<WeatherSnapshot?> GetWeatherAsync(GenerateOfferCommand command, List<string> warnings, CancellationToken ct)

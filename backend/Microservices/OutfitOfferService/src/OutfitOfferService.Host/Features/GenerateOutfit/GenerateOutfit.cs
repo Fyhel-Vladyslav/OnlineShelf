@@ -1,5 +1,6 @@
 using FastEndpoints;
 using Grpc.Core;
+using Microsoft.Extensions.Options;
 using OutfitOfferService.OutfitOfferService.Common.Enums;
 using OutfitOfferService.src.OutfitOfferService.Common;
 using OutfitOfferService.src.OutfitOfferService.Common.Models;
@@ -19,26 +20,47 @@ public sealed record GenerateOutfitRequest
     public int? TopN { get; init; }
 }
 
-public sealed record OutfitItemResponse(Guid ItemId, string Name, string Slot, string? BigImage, bool IsVirtual);
+/// <remarks>ColorMain/ColorSecond/Pattern потрібні фронтенду для знімка «Спробую» (PersonalizationService).</remarks>
+public sealed record OutfitItemResponse(
+    Guid ItemId,
+    string Name,
+    string Slot,
+    string? BigImage,
+    bool IsVirtual,
+    string ColorMain,
+    string ColorSecond,
+    int Pattern);
 
+/// <remarks>
+/// OutfitKey: хеш відсортованих itemId (див. <see cref="OutfitKey"/>); PersonalMultiplier уже врахований у FinalScore
+/// (1.0 без профілю). ModelScore це сирий скор моделі до множника й бонусу еталонів (для моніторингу).
+/// </remarks>
 public sealed record OutfitResponse(
     List<OutfitItemResponse> Items,
     double FinalScore,
     double GraphLevelScore,
     double PenaltyMultiplier,
     IReadOnlyDictionary<string, double> AppliedPenalties,
-    IReadOnlyList<PairwiseScore> PairwiseScores);
+    IReadOnlyList<PairwiseScore> PairwiseScores,
+    string OutfitKey,
+    double PersonalMultiplier,
+    double ModelScore);
 
 public sealed record WeatherResponse(Weather Condition, double TemperatureCelsius);
 
+/// <remarks>GenerationId нікуди не зберігається: це лише мітка показаного набору для «Спробую».</remarks>
 public sealed record GenerateOutfitResponse(
     List<OutfitResponse> Outfits,
     WeatherResponse? Weather,
     int SeasonPhase,
     IReadOnlyList<string> Warnings,
-    long ElapsedMs);
+    long ElapsedMs,
+    Guid GenerationId,
+    string ScorerVersion);
 
-public sealed class GenerateOutfitEndpoint(IOutfitOfferOrchestrator orchestrator) : Endpoint<GenerateOutfitRequest, GenerateOutfitResponse>
+public sealed class GenerateOutfitEndpoint(
+    IOutfitOfferOrchestrator orchestrator,
+    IOptions<OutfitGenerationOptions> options) : Endpoint<GenerateOutfitRequest, GenerateOutfitResponse>
 {
     public override void Configure()
     {
@@ -98,16 +120,23 @@ public sealed class GenerateOutfitEndpoint(IOutfitOfferOrchestrator orchestrator
             result.Weather is { } w ? new WeatherResponse(w.Condition, w.TemperatureCelsius) : null,
             result.SeasonPhase,
             result.Warnings,
-            elapsedMs), ct);
+            elapsedMs,
+            Guid.NewGuid(),
+            options.Value.ScorerModelVersion), ct);
     }
 
-    private static OutfitResponse ToResponse(ScoredOutfit outfit) => new(
+    public static OutfitResponse ToResponse(ScoredOutfit outfit) => new(
         outfit.Items
-            .Select(i => new OutfitItemResponse(i.Item.Id, i.Item.Name, i.Slot.ToString(), i.Item.BigImage, i.Item.IsVirtual))
+            .Select(i => new OutfitItemResponse(
+                i.Item.Id, i.Item.Name, i.Slot.ToString(), i.Item.BigImage, i.Item.IsVirtual,
+                i.Item.ColorMain, i.Item.ColorSecond, i.Item.AttributePattern))
             .ToList(),
         outfit.Score.FinalScore,
         outfit.Score.GraphLevelScore,
         outfit.Score.PenaltyMultiplier,
         outfit.Score.AppliedPenalties,
-        outfit.Score.PairwiseScores);
+        outfit.Score.PairwiseScores,
+        OutfitKey.Compute(outfit.Items.Select(i => i.Item.Id)),
+        outfit.Score.PersonalMultiplier,
+        outfit.Score.RawModelScore);
 }

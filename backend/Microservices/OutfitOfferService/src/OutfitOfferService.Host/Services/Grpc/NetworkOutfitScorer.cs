@@ -63,5 +63,6 @@ public sealed class NetworkOutfitScorer(
         response.GraphLevelScore,
         response.PenaltyMultiplier,
         response.AppliedPenalties.ToDictionary(kv => kv.Key, kv => kv.Value),
-        response.PairwiseScores.Select(p => new ModelPairwiseScore(p.ItemIdA, p.ItemIdB, p.Score)).ToList());
+        response.PairwiseScores.Select(p => new ModelPairwiseScore(p.ItemIdA, p.ItemIdB, p.Score)).ToList(),
+        ModelScore: response.FinalScore);
 }

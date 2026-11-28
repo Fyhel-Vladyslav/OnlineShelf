@@ -308,6 +308,18 @@
       ]
     },
     {
+      "UpstreamPathTemplate": "/personalization/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST" ],
+      "DownstreamPathTemplate": "/personalization/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "personalizationservice",
+          "Port": 8080
+        }
+      ]
+    },
+    {
       "UpstreamPathTemplate": "/offers/get-weather",
       "UpstreamHttpMethod": [ "GET" ],
       "DownstreamPathTemplate": "/offers/get-weather",

@@ -83,7 +83,8 @@ public sealed class GapSuggestionService(
         {
             outfit.Add(new WardrobeItem
             {
-                Id = Guid.NewGuid(),
+                // Id речі еталону, а не випадковий: ключ образу (OutfitKey) для «Спробую» має бути стабільним
+                Id = missing.Id,
                 Name = $"Virtual {missing.Slot}",
                 AttributeType = missing.AttributeType,
                 AttributeSeason = missing.AttributeSeason,
