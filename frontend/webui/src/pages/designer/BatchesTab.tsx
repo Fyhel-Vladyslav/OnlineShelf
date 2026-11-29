@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import { Button, Popconfirm, Space, Table, Tag, Typography } from "antd";
+import { ReloadOutlined } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import type { ReferenceBatchSummary } from "@/api/offers/referenceApi";
 import { useApproveReady } from "@/hooks/offers/useReference";
@@ -8,13 +9,15 @@ import { useBatchRemoval } from "./useBatchRemoval";
 
 type Props = {
   batches: ReferenceBatchSummary[];
+  refreshing: boolean;
+  onRefresh: () => void;
   onOpenReview: (batchId: string) => void;
 };
 
 const formatDate = (iso: string) => new Date(iso).toLocaleString("uk-UA", { dateStyle: "short", timeStyle: "short" });
 
 /** Вкладка «Партії»: лічильники обробки і рішень, перехід до огляду, прийняття всіх готових. */
-const BatchesTab: FC<Props> = ({ batches, onOpenReview }) => {
+const BatchesTab: FC<Props> = ({ batches, refreshing, onRefresh, onOpenReview }) => {
   const approveReady = useApproveReady();
   const { requestDelete, modalHolder, deletingId } = useBatchRemoval();
 
@@ -73,9 +76,12 @@ const BatchesTab: FC<Props> = ({ batches, onOpenReview }) => {
 
   return (
     <Space direction="vertical" style={{ width: "100%" }}>
-      <Typography.Text type="secondary">
-        Таблиця оновлюється сама, поки в черзі є фото.
-      </Typography.Text>
+      <Space wrap>
+        <Button icon={<ReloadOutlined />} loading={refreshing} onClick={onRefresh}>Оновити</Button>
+        <Typography.Text type="secondary">
+          Таблиця оновлюється сама після завантаження і поки в черзі є фото; «Оновити» перечитує її негайно.
+        </Typography.Text>
+      </Space>
       <LightSurface>
         {modalHolder}
         <Table

@@ -22,52 +22,44 @@ const SettingsPage: React.FC = () => {
     }));
   };
 
-  const handleRestorePassword = () => {
-    alert('Password restore initiated!');
-    // Add logic to handle password restore
-  };
-
   return (
     <div className="settings-page">
       <div className="settings-container">
-        <h2>Settings</h2>
+        <h2>Налаштування</h2>
         <form className="settings-form">
           <div className="form-group">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">Електронна пошта</label>
             <input
               type="email"
               id="email"
               name="email"
               value={settings.email}
               onChange={handleInputChange}
-              placeholder="Enter your email"
+              placeholder="Введіть пошту"
             />
           </div>
           <div className="form-group">
-            <label htmlFor="parameter1">Parameter 1</label>
+            <label htmlFor="parameter1">Параметр 1</label>
             <input
               type="text"
               id="parameter1"
               name="parameter1"
               value={settings.parameter1}
               onChange={handleInputChange}
-              placeholder="Enter parameter 1"
+              placeholder="Введіть параметр 1"
             />
           </div>
           <div className="form-group">
-            <label htmlFor="parameter2">Parameter 2</label>
+            <label htmlFor="parameter2">Параметр 2</label>
             <input
               type="text"
               id="parameter2"
               name="parameter2"
               value={settings.parameter2}
               onChange={handleInputChange}
-              placeholder="Enter parameter 2"
+              placeholder="Введіть параметр 2"
             />
           </div>
-          <button type="button" onClick={handleRestorePassword} className="restore-btn">
-            Restore My Password
-          </button>
         </form>
       </div>
     </div>

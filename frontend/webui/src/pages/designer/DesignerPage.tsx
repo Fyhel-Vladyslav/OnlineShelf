@@ -11,12 +11,12 @@ import ReviewTab from "./ReviewTab";
 /** Сторінка дизайнера: завантаження еталонних фото, стан партій і огляд образів. */
 const DesignerPage: FC = () => {
   const ownerUserId = authService.getUserId();
-  const { data: batches = [], isLoading } = useReferenceBatches();
+  const { data: batches = [], isLoading, isFetching, refetch } = useReferenceBatches();
   const [selectedBatchId, setSelectedBatchId] = useState<string | undefined>();
   const [activeTab, setActiveTab] = useState("upload");
 
-  // Без вибору користувача (або якщо вибрану партію видалили) беремо найновішу партію
-  const batchId = batches.some((b) => b.id === selectedBatchId) ? selectedBatchId : batches[0]?.id;
+  // За замовчуванням партію не обрано; якщо вибрану партію видалили, вибір теж стає порожнім
+  const batchId = batches.some((b) => b.id === selectedBatchId) ? selectedBatchId : undefined;
   const selectedBatch = useMemo(() => batches.find((b) => b.id === batchId), [batches, batchId]);
 
   if (!ownerUserId) {
@@ -51,14 +51,20 @@ const DesignerPage: FC = () => {
           {
             key: "batches",
             label: "Партії",
-            children: <BatchesTab batches={batches} onOpenReview={openReview} />,
+            children: <BatchesTab batches={batches} refreshing={isFetching} onRefresh={() => void refetch()} onOpenReview={openReview} />,
           },
           {
             key: "review",
             label: "Огляд",
             children: batchId
               ? <ReviewTab batchId={batchId} batchName={selectedBatch?.name ?? ""} readyCount={selectedBatch?.outfits.ready ?? 0} />
-              : <Alert type="info" showIcon message="Спершу створіть партію у вкладці «Завантаження»." />,
+              : <Alert
+                  type="info"
+                  showIcon
+                  message={batches.length > 0
+                    ? "Оберіть партію у селекторі вище."
+                    : "Спершу створіть партію у вкладці «Завантаження»."}
+                />,
           },
         ]}
       />

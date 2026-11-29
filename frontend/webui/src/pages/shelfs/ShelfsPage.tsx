@@ -23,14 +23,24 @@ import { useMoveItem } from '@/hooks/items/useMoveItem';
 import type { MoveItemParams } from '@/api/shelfs/itemsApi';
 import { Modal } from 'antd'; // Imported Modal
 import ImageShow from '@/components/ImageShow/ImageShow';
+import { getErrorMessage } from '@/utils/errorMessage';
 
 
 const USE_MOCK_DATA = false;
 
+// Українська множина: 1 полиця, 2 полиці, 5 полиць (11–14 завжди «many»)
+const plural = (n: number, one: string, few: string, many: string) => {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
+};
+
 const mockData: ShelfsDto[] = [
   {
     id: "shelf-1",
-    name: "Main Shelf",
+    name: "Головна полиця",
     items: [],
   },
 ];
@@ -81,7 +91,7 @@ const ShelfsPage: React.FC = () => {
 
   // Помилку завантаження показуємо через сповіщення (не з тіла рендеру)
   useEffect(() => {
-    if (error) notify({ text: error.message, time: 3000 });
+    if (error) notify({ text: getErrorMessage(error), time: 3000 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [error]);
 
@@ -116,7 +126,7 @@ const ShelfsPage: React.FC = () => {
       
         notify({
           code: code,
-          text: error.message,
+          text: getErrorMessage(error),
           time: 3000,
         })
       }
@@ -124,7 +134,7 @@ const ShelfsPage: React.FC = () => {
   }
 
   const handleCreateShelfClick = () => {
-    let defaultName = "new shelf";
+    let defaultName = "нова полиця";
     if(shelfs != null && shelfs.length > 0) {
       for(let i = 1; i < shelfs.length + 1; i++) {
         if(shelfs.find(sh => sh.name == `${defaultName} ${i}`) == null) {
@@ -154,7 +164,7 @@ const ShelfsPage: React.FC = () => {
             setSelectedShelf(null);
                         
             notify({
-              text: `Shelf ${newShelfName} created successfully`,
+              text: `Полицю ${newShelfName} створено`,
               colour: notificationColours.Green,
               time: 3000,
             })
@@ -166,7 +176,7 @@ const ShelfsPage: React.FC = () => {
             }
             notify({
               code: code,
-              text: error.message,
+              text: getErrorMessage(error),
               time: 3000,
             })
           }
@@ -175,7 +185,7 @@ const ShelfsPage: React.FC = () => {
         notify({
           colour: notificationColours.Red,
           code: 500,
-          text: "Unexpected error",
+          text: "Непередбачена помилка",
           time: 3000,
         })
       }
@@ -190,7 +200,7 @@ const ShelfsPage: React.FC = () => {
           updateShelf.mutate(payload, {
             onSuccess: () => {
               notify({
-                text: `Shelf ${newShelfName} updated successfully`,
+                text: `Полицю ${newShelfName} оновлено`,
                 colour: notificationColours.Green,
                 time: 3000,
               })
@@ -234,7 +244,7 @@ const ShelfsPage: React.FC = () => {
         }
         notify({
           code: code,
-          text: error.message,
+          text: getErrorMessage(error),
           time: 3000,
         });
         setShelfToDelete(null); // Close modal even on error
@@ -264,7 +274,7 @@ const ShelfsPage: React.FC = () => {
             onError: (error) => { 
               let code: number | undefined;
               if (isAxiosError(error)) code = error.response?.status;
-              notify({ code, text: error.message, time: 3000 });
+              notify({ code, text: getErrorMessage(error), time: 3000 });
             }
           });
         }
@@ -298,7 +308,7 @@ const ShelfsPage: React.FC = () => {
   if (error) {
     return (
       <div className={styles.stateBox}>
-        <Empty description={<span className={styles.stateText}>Error loading shelfs</span>} />
+        <Empty description={<span className={styles.stateText}>Не вдалося завантажити полиці</span>} />
       </div>
     );
   }
@@ -316,9 +326,9 @@ const ShelfsPage: React.FC = () => {
       <div className={styles.pageWrapper}>
         <header className={styles.controls}>
           <div className={styles.titleBlock}>
-            <h1 className={styles.pageTitle}>My wardrobe</h1>
+            <h1 className={styles.pageTitle}>Мій гардероб</h1>
             <span className={styles.summary}>
-              {shelfsData.length} {shelfsData.length === 1 ? 'shelf' : 'shelves'} · {totalItems} {totalItems === 1 ? 'item' : 'items'}
+              {shelfsData.length} {plural(shelfsData.length, 'полиця', 'полиці', 'полиць')} · {totalItems} {plural(totalItems, 'річ', 'речі', 'речей')}
             </span>
           </div>
           <div className={styles.actions}>
@@ -326,24 +336,24 @@ const ShelfsPage: React.FC = () => {
               size="large"
               icon={<PictureOutlined />}
               onClick={() => setIsSidebarOpen(true)}
-              aria-label="Open image panel"
+              aria-label="Відкрити панель із фото"
               className={styles.iconOnlyOnMobile}
             >
-              <span className={styles.actionLabel}>Photo</span>
+              <span className={styles.actionLabel}>Фото</span>
             </Button>
             <Button size="large" onClick={(e) => { e.currentTarget.blur(); handleCreateShelfClick(); }}>
-              <PlusOutlined /> Shelf
+              <PlusOutlined /> Полиця
             </Button>
             <Button type="primary" size="large" onClick={(e) => { e.currentTarget.blur(); handleCreateItemClick(); }}>
-              <PlusOutlined /> Item
+              <PlusOutlined /> Нова річ
             </Button>
           </div>
         </header>
 
         {shelfsData.length === 0 ? (
           <div className={styles.stateBox}>
-            <Empty description={<span className={styles.stateText}>Your wardrobe is empty. Start by creating a shelf.</span>}>
-              <Button type="primary" onClick={handleCreateShelfClick}>Create shelf</Button>
+            <Empty description={<span className={styles.stateText}>Ваш гардероб порожній. Почніть зі створення полиці.</span>}>
+              <Button type="primary" onClick={handleCreateShelfClick}>Створити полицю</Button>
             </Empty>
           </div>
         ) : (
@@ -365,7 +375,7 @@ const ShelfsPage: React.FC = () => {
         onClose={() => setIsSidebarOpen(false)}
         placement="left"
         width="min(92vw, 360px)"
-        title="Image"
+        title="Фото"
       >
         <ImageShow
           value={selectedImage}
@@ -396,7 +406,7 @@ const ShelfsPage: React.FC = () => {
 
       {/* Declarative Modal to fix the Ant Design warning */}
       <Modal
-        title="Confirm delete shelf"
+        title="Підтвердіть видалення полиці"
         open={!!shelfToDelete} // Converts string id to boolean
         onOk={() => {
           if (shelfToDelete) {
@@ -404,10 +414,10 @@ const ShelfsPage: React.FC = () => {
           }
         }}
         onCancel={() => setShelfToDelete(null)} // Close on cancel
-        okText="Yes, delete"
-        cancelText="Cancel"
+        okText="Так, видалити"
+        cancelText="Скасувати"
       >
-        <p>This shelf contains items. Are you sure you want to delete it?</p>
+        <p>На цій полиці є речі. Ви впевнені, що хочете її видалити?</p>
       </Modal>
 
     </DndContext>
@@ -422,7 +432,7 @@ const DeleteZone = ({ id }: { id: string }) => {
       ref={setNodeRef} 
       className={`${styles.deleteZone} ${isOver ? styles.deleteZoneActive : ''}`}
     >
-      DELETE
+      ВИДАЛИТИ
     </div>
   );
 };

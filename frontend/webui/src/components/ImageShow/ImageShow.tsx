@@ -14,7 +14,7 @@ interface ImageShowProps {
   onDeleteUrl?: () => void;
 }
 
-const ImageShow: React.FC<ImageShowProps> = ({ value, onChange, src, alt = "Image", style, onDeleteUrl }) => {
+const ImageShow: React.FC<ImageShowProps> = ({ value, onChange, src, alt = "Зображення", style, onDeleteUrl }) => {
   const [previewUrl, setPreviewUrl] = useState<string | undefined>();
   const fileInputRef = useRef<HTMLInputElement>(null);
 

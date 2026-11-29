@@ -77,28 +77,6 @@
   display: block;
 }
 
-.restore-btn {
-  min-height: 46px;
-  background-color: var(--accent-strong);
-  color: #fff;
-  border: none;
-  padding: 0.7rem;
-  border-radius: var(--radius-sm);
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.1s ease;
-  margin-top: 0.5rem;
-}
-
-.restore-btn:hover {
-  background-color: var(--accent);
-}
-
-.restore-btn:active {
-  transform: scale(0.99);
-}
-
 @media (max-width: 480px) {
   .settings-page {
     align-items: flex-start;

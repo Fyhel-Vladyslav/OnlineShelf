@@ -46,7 +46,7 @@ const Shelf: React.FC<{
           <Button
             type="text"
             icon={<EditOutlined />}
-            aria-label={`Edit shelf ${shelf.name}`}
+            aria-label={`Редагувати полицю ${shelf.name}`}
             onClick={(e) => {
               e.stopPropagation();
               setIsModalVisible(true);
@@ -56,7 +56,7 @@ const Shelf: React.FC<{
           />
         </div>
         <div className={styles.shelfContent}>
-          {shelf.items.length === 0 && <div className={styles.noItems}>No items</div>}
+          {shelf.items.length === 0 && <div className={styles.noItems}>Немає речей</div>}
           {shelf.items.map((item) => <Item key={item.id} item={item} />)}
         </div>
       </div>

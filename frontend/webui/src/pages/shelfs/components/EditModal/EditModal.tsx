@@ -34,12 +34,12 @@ export const EditModal = ({
       <div className="edit-modal-content">
         <div className="edit-modal-form">
           <div className="form-field">
-            <label>Name:</label>
+            <label>Назва:</label>
             <Input value={name} onChange={(e) => onNameChange(e.target.value)} />
           </div>
           <div className="form-buttons">
-            <Button onClick={onSave}>Save</Button>
-            <Button onClick={onCancel}>Cancel</Button>
+            <Button onClick={onSave}>Зберегти</Button>
+            <Button onClick={onCancel}>Скасувати</Button>
           </div>
         </div>
       </div>

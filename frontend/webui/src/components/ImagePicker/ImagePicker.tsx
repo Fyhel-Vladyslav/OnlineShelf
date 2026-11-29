@@ -83,7 +83,7 @@ const ImagePicker: React.FC<ImagePickerProps> = ({ value, onChange }) => {
         onClick={handleSelectNew}
       >
         {previewUrl ? (
-          <img src={previewUrl} alt="Item preview" style={{ width: '100%', maxHeight: '180px', objectFit: 'contain' }} />
+          <img src={previewUrl} alt="Попередній перегляд речі" style={{ width: '100%', maxHeight: '180px', objectFit: 'contain' }} />
         ) : (
           <div>
             <div style={{ fontSize: '24px', color: '#d9d9d9' }}>+</div>

@@ -40,13 +40,13 @@ const UserEditPage: React.FC = () => {
 
   useEffect(() => {
     if (error) {
-      message.error("User not found");
+      message.error("Користувача не знайдено");
       navigate("/user-management");
     }
   }, [error, navigate]);
 
   if (isLoading || rolesLoading) {
-    return <div>Loading...</div>;
+    return <div>Завантаження...</div>;
   }
 
   const handleSubmit = async (values: any) => {
@@ -71,7 +71,7 @@ const UserEditPage: React.FC = () => {
       })
     }
      catch (error) {
-      message.error('Failed to update user');
+      message.error('Не вдалося оновити користувача');
     } finally {
       setLoading(false);
     }
@@ -79,7 +79,7 @@ const UserEditPage: React.FC = () => {
 
   return (
     <div className="user-edit-page">
-      <h1>Edit User</h1>
+      <h1>Редагування користувача</h1>
       <Form
         form={form}
         layout="horizontal"
@@ -107,10 +107,10 @@ const UserEditPage: React.FC = () => {
       >
         <Form.Item
           name="email"
-          label="Email"
+          label="Електронна пошта"
           rules={[
-            { required: true, message: 'Please input the email!' },
-            { type: 'email', message: 'Please enter a valid email!' }
+            { required: true, message: 'Введіть електронну пошту!' },
+            { type: 'email', message: 'Введіть дійсну адресу електронної пошти!' }
           ]}
         >
           <Input />
@@ -118,34 +118,25 @@ const UserEditPage: React.FC = () => {
 
         <Form.Item
           name="login"
-          label="Login"
-          rules={[{ required: true, message: 'Please input the login!' }]}
+          label="Логін"
+          rules={[{ required: true, message: 'Введіть логін!' }]}
         >
           <Input />
         </Form.Item>
 
         <Form.Item
           name="state"
-          label="State"
-          rules={[{ required: true, message: 'Please input the state!' }]}
+          label="Стан"
+          rules={[{ required: true, message: 'Введіть стан!' }]}
         >
           <InputNumber min={0} max={10} />
         </Form.Item>
 
         <Form.Item
-          name="avatar"
-          label="Avatar"
-        >
-        <Button onClick={() => navigate('/reset-user-password')}>
-              Reset password
-            </Button>
-        </Form.Item>
-
-        <Form.Item
           name="roles"
-          label="Roles"
+          label="Ролі"
         >
-          <Select mode="multiple" placeholder="Select roles">
+          <Select mode="multiple" placeholder="Оберіть ролі">
           {roles?.map(role => (
               <Option key={role.id} value={role.name}>
                   {role.name}
@@ -158,10 +149,10 @@ const UserEditPage: React.FC = () => {
   <div style={{ textAlign: 'center' }}>
     <Space>
       <Button type="primary" htmlType="submit" loading={loading} disabled={!isDirty}>
-        Save
+        Зберегти
       </Button>
       <Button onClick={() => navigate('/user-management')}>
-        Back
+        Назад
       </Button>
     </Space>
   </div>

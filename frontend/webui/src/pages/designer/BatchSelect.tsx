@@ -9,12 +9,13 @@ type Props = {
   batches: ReferenceBatchSummary[];
   value: string | undefined;
   loading?: boolean;
-  onChange: (batchId: string) => void;
+  // undefined: вибір знято (порожнє значення), тоді можна створити нову партію
+  onChange: (batchId: string | undefined) => void;
 };
 
 type BatchOption = { value: string; label: string; batch: ReferenceBatchSummary };
 
-/** Вибір партії. Кожен рядок має меню «⋯» з видаленням (правила видалення: useBatchRemoval). */
+/** Вибір партії; хрестик знімає вибір. Кожен рядок має меню «⋯» з видаленням (правила видалення: useBatchRemoval). */
 const BatchSelect: FC<Props> = ({ batches, value, loading, onChange }) => {
   const { requestDelete, modalHolder } = useBatchRemoval();
 
@@ -25,6 +26,7 @@ const BatchSelect: FC<Props> = ({ batches, value, loading, onChange }) => {
         style={{ minWidth: 260 }}
         loading={loading}
         placeholder="Оберіть партію"
+        allowClear
         value={value}
         onChange={onChange}
         options={batches.map((b) => ({ value: b.id, label: b.name, batch: b }))}

@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import {
@@ -23,6 +24,15 @@ export const useReferenceBatches = () =>
       return busy ? 4000 : false;
     },
   });
+
+/**
+ * Негайно перечитує список партій. Потрібен після завантаження фото: воно саме список не оновлює,
+ * а опитування вмикається лише коли в уже отриманих даних є фото в черзі.
+ */
+export const useRefreshBatches = () => {
+  const qc = useQueryClient();
+  return useCallback(() => qc.invalidateQueries({ queryKey: batchesKey }), [qc]);
+};
 
 export const useReferencePhotos = (batchId: string | undefined, params: ListPhotosParams) =>
   useQuery({

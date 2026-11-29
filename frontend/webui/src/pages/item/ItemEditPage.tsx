@@ -367,6 +367,7 @@ import { useItem } from '@/hooks/items/useItem';
 import { useUpdateItem } from '@/hooks/items/useUpdateItem';
 import { ItemForm } from '@/pages/item/ItemForm';
 import { useNotification } from '@/notification/useNotification';
+import { getErrorMessage } from '@/utils/errorMessage';
 import { message, Spin } from 'antd';
 import type { UpdateItemDto } from '@/api/shelfs/itemsApi';
 
@@ -384,7 +385,7 @@ const ItemEditPage: React.FC = () => {
   }
 
   if (!item) {
-    message.error("Item not found");
+    message.error("Річ не знайдено");
     navigate("/shelfs");
     return null;
   }
@@ -408,11 +409,11 @@ const ItemEditPage: React.FC = () => {
       };
 
       await updateItem.mutateAsync(payload);
-      message.success('Item updated successfully');
+      message.success('Річ оновлено');
       navigate("/shelfs");
     } catch (error: any) {
-      message.error('Failed to update item');
-      notify({ text: error.message, time: 3000 });
+      message.error('Не вдалося оновити річ');
+      notify({ text: getErrorMessage(error), time: 3000 });
     } finally {
       setLoading(false);
     }
@@ -420,7 +421,7 @@ const ItemEditPage: React.FC = () => {
 
   return (
     <div className="item-edit-page" style={{ backgroundColor: '#202020', minHeight: '100vh', padding: '40px', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <h1 style={{ color: 'white', fontSize: '50px', marginBottom: '50px' }}>Edit Item</h1>
+      <h1 style={{ color: 'white', fontSize: '50px', marginBottom: '50px' }}>Редагування речі</h1>
       <ItemForm initialValues={item} loading={loading} onSubmit={handleSubmit} onBack={() => navigate('/shelfs')} />
     </div>
   );

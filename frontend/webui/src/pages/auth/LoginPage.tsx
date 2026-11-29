@@ -53,11 +53,11 @@ const LoginPage: React.FC = () => {
     let newErrors = { email: '', password: '' };
 
     if (!validateEmail(formData.email)) {
-      newErrors.email = 'Please enter a valid email address';
+      newErrors.email = 'Введіть дійсну адресу електронної пошти';
     }
 
     if (!validatePassword(formData.password)) {
-      newErrors.password = 'Password must be at least 6 characters long';
+      newErrors.password = 'Пароль має містити щонайменше 6 символів';
     }
 
     setErrors(newErrors);
@@ -88,10 +88,10 @@ const LoginPage: React.FC = () => {
   return (
     <div className="login-page">
       <div className="login-container">
-        <h2>Login</h2>
+        <h2>Вхід</h2>
         <form onSubmit={handleSubmit} className="login-form">
           <div className="form-group">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">Електронна пошта</label>
             <input
               type="text"
               id="email"
@@ -99,13 +99,13 @@ const LoginPage: React.FC = () => {
               value={formData.email}
               onChange={handleChange}
               className={errors.email ? 'error' : ''}
-              placeholder="Enter your login or email"
+              placeholder="Введіть логін або пошту"
             />
             {errors.email && <span className="error-message">{errors.email}</span>}
           </div>
 
           <div className="form-group">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">Пароль</label>
             <input
               type="password"
               id="password"
@@ -113,16 +113,16 @@ const LoginPage: React.FC = () => {
               value={formData.password}
               onChange={handleChange}
               className={errors.password ? 'error' : ''}
-              placeholder="Enter your password"
+              placeholder="Введіть пароль"
             />
             {errors.password && <span className="error-message">{errors.password}</span>}
           </div>
 
-          <button type="submit" className="login-btn">Login</button>
+          <button type="submit" className="login-btn">Увійти</button>
         </form>
 
         <div className="register-link">
-          <p>Don't have an account? <Link to="/register">Register here</Link></p>
+          <p>Немає акаунта? <Link to="/register">Зареєструватися</Link></p>
         </div>
       </div>
     </div>

@@ -1,9 +1,10 @@
-import { useRef, useState, type FC } from "react";
+import { useMemo, useRef, useState, type FC } from "react";
+import throttle from "lodash/throttle";
 import { Button, Input, List, Space, Tag, Tooltip, Typography, Upload } from "antd";
 import { InboxOutlined } from "@ant-design/icons";
 import { isAxiosError } from "axios";
 import { referenceApi, type ReferenceBatchSummary } from "@/api/offers/referenceApi";
-import { useCreateReferenceBatch } from "@/hooks/offers/useReference";
+import { useCreateReferenceBatch, useRefreshBatches } from "@/hooks/offers/useReference";
 import LightSurface from "@/pages/outfits/components/LightSurface";
 
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
@@ -57,6 +58,10 @@ const UploadTab: FC<Props> = ({ ownerUserId, batchId, batches, onBatchChange }) 
   const createBatch = useCreateReferenceBatch(ownerUserId);
   const nextId = useRef(1);
 
+  // Лічильники партій оновлюємо по ходу завантаження (не частіше разу на 2 с) і в кінці
+  const refreshBatches = useRefreshBatches();
+  const refreshBatchesThrottled = useMemo(() => throttle(refreshBatches, 2000), [refreshBatches]);
+
   const addFiles = (files: File[]) => {
     const added: Entry[] = files.map((file) => {
       const id = nextId.current++;
@@ -74,30 +79,33 @@ const UploadTab: FC<Props> = ({ ownerUserId, batchId, batches, onBatchChange }) 
   const patch = (id: number, change: Partial<Entry>) =>
     setEntries((prev) => prev.map((e) => (e.id === id ? { ...e, ...change } : e)));
 
-  const uploadOne = async (entry: Entry) => {
-    if (!batchId) return;
+  const uploadOne = async (entry: Entry, targetBatchId: string) => {
     patch(entry.id, { status: "uploading", message: undefined });
     try {
-      const res = await referenceApi.uploadPhoto(batchId, ownerUserId, entry.file);
+      const res = await referenceApi.uploadPhoto(targetBatchId, ownerUserId, entry.file);
       patch(entry.id, res.data.duplicate
         ? { status: "duplicate", message: "Таке фото вже є в партії або завантажене раніше." }
         : { status: "done" });
+      refreshBatchesThrottled();
     } catch (error) {
       patch(entry.id, { status: "error", message: uploadError(error) });
     }
   };
 
   // Пул на CONCURRENCY запитів: збій одного файла не зупиняє решту
-  const runQueue = async (targets: Entry[]) => {
+  // targetBatchId передаємо явно: щойно створена партія ще не потрапила в props
+  const runQueue = async (targets: Entry[], targetBatchId: string) => {
     setRunning(true);
     let cursor = 0;
     const worker = async () => {
       while (cursor < targets.length) {
         const entry = targets[cursor++];
-        await uploadOne(entry);
+        await uploadOne(entry, targetBatchId);
       }
     };
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, targets.length) }, worker));
+    refreshBatchesThrottled.cancel();
+    void refreshBatches();
     setRunning(false);
   };
 
@@ -109,15 +117,23 @@ const UploadTab: FC<Props> = ({ ownerUserId, batchId, batches, onBatchChange }) 
     error: entries.filter((e) => e.status === "error").length,
   };
 
-  // Партію без фото створювати немає сенсу: потрібен хоча б один файл, який можна завантажити
-  const hasPhotos = entries.some((e) => ACCEPTED.includes(e.file.type) && e.file.size <= MAX_BYTES);
+  // Нову партію можна створити лише коли партію не обрано і є файли, що чекають завантаження
+  // (завершені файли не рахуємо, інакше кнопка знову стала б активною і давала б дублікати)
+  const canCreate = !batchId && pending.length > 0 && !running && !createBatch.isPending;
+  const createHint = batchId
+    ? "Зніміть вибір партії (хрестик у селекторі), щоб створити нову"
+    : pending.length === 0 ? "Спершу додайте фото нижче" : undefined;
 
+  // Створення і завантаження черги в нову партію одним кроком; нова партія стає обраною,
+  // тож кнопка одразу недоступна і повторне створення неможливе
   const create = () => {
-    if (!hasPhotos || createBatch.isPending) return;
+    if (!canCreate) return;
+    const targets = pending;
     createBatch.mutate(newName.trim(), {
       onSuccess: (created) => {
         setNewName("");
         onBatchChange(created.id);
+        void runQueue(targets, created.id);
       },
     });
   };
@@ -130,18 +146,19 @@ const UploadTab: FC<Props> = ({ ownerUserId, batchId, batches, onBatchChange }) 
             style={{ width: 260 }}
             placeholder="Назва нової партії (необов'язково)"
             value={newName}
+            disabled={!!batchId}
             onChange={(e) => setNewName(e.target.value)}
             onPressEnter={create}
           />
         </LightSurface>
-        <Tooltip title={hasPhotos ? undefined : "Спершу додайте фото нижче"}>
-          <Button onClick={create} loading={createBatch.isPending} disabled={!hasPhotos}>Створити партію</Button>
+        <Tooltip title={createHint}>
+          <Button onClick={create} loading={createBatch.isPending} disabled={!canCreate}>Створити партію</Button>
         </Tooltip>
-        {batchId && (
-          <Typography.Text type="secondary">
-            Фото підуть у: {batches.find((b) => b.id === batchId)?.name ?? "—"}
-          </Typography.Text>
-        )}
+        <Typography.Text type="secondary">
+          {batchId
+            ? `Фото підуть у: ${batches.find((b) => b.id === batchId)?.name ?? "—"}`
+            : "Партію не обрано: «Створити партію» створить нову й одразу завантажить у неї фото"}
+        </Typography.Text>
       </Space>
 
       <Upload.Dragger
@@ -164,11 +181,11 @@ const UploadTab: FC<Props> = ({ ownerUserId, batchId, batches, onBatchChange }) 
           type="primary"
           disabled={!batchId || pending.length === 0 || running}
           loading={running}
-          onClick={() => runQueue(pending)}
+          onClick={() => batchId && runQueue(pending, batchId)}
         >
           Завантажити ({pending.length})
         </Button>
-        <Button disabled={!batchId || failed.length === 0 || running} onClick={() => runQueue(failed)}>
+        <Button disabled={!batchId || failed.length === 0 || running} onClick={() => batchId && runQueue(failed, batchId)}>
           Повторити невдалі ({failed.length})
         </Button>
         <Button disabled={running || entries.length === 0} onClick={() => setEntries([])}>Очистити список</Button>

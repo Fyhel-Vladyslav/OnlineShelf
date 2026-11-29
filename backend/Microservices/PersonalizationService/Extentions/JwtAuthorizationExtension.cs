@@ -8,7 +8,7 @@ namespace PersonalizationService.Extentions;
 
 /// <summary>
 /// Перевірка JWT, який видає UserService (HS256, спільний ключ Jwt:SigningKey). Ключ не зберігається в репозиторії:
-/// він приходить зі змінної Jwt__SigningKey (docker compose, JWT_SIGNING_KEY у .env) або з Development-налаштувань.
+/// він приходить зі змінної Jwt__SigningKey (docker compose, JWT_SIGNING_KEY у .env) або зі змінної середовища/user-secrets.
 /// </summary>
 public static class JwtAuthorizationExtension
 {

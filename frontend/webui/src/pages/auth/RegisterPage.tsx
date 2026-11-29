@@ -45,15 +45,15 @@ const RegisterPage: React.FC = () => {
     let newErrors = { email: '', password: '', confirmPassword: '' };
 
     if (!validateEmail(formData.email)) {
-      newErrors.email = 'Please enter a valid email address';
+      newErrors.email = 'Введіть дійсну адресу електронної пошти';
     }
 
     if (!validatePassword(formData.password)) {
-      newErrors.password = 'Password must be at least 6 characters long';
+      newErrors.password = 'Пароль має містити щонайменше 6 символів';
     }
 
     if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
+      newErrors.confirmPassword = 'Паролі не збігаються';
     }
 
     setErrors(newErrors);
@@ -61,17 +61,17 @@ const RegisterPage: React.FC = () => {
     if (!newErrors.email && !newErrors.password && !newErrors.confirmPassword) {
       // Handle registration logic here
       console.log('Registration attempt:', formData);
-      alert('Registration successful!');
+      alert('Реєстрація успішна!');
     }
   };
 
   return (
     <div className="register-page">
       <div className="register-container">
-        <h2>Register</h2>
+        <h2>Реєстрація</h2>
         <form onSubmit={handleSubmit} className="register-form">
           <div className="form-group">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">Електронна пошта</label>
             <input
               type="email"
               id="email"
@@ -79,13 +79,13 @@ const RegisterPage: React.FC = () => {
               value={formData.email}
               onChange={handleChange}
               className={errors.email ? 'error' : ''}
-              placeholder="Enter your email"
+              placeholder="Введіть пошту"
             />
             {errors.email && <span className="error-message">{errors.email}</span>}
           </div>
 
           <div className="form-group">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">Пароль</label>
             <input
               type="password"
               id="password"
@@ -93,13 +93,13 @@ const RegisterPage: React.FC = () => {
               value={formData.password}
               onChange={handleChange}
               className={errors.password ? 'error' : ''}
-              placeholder="Enter your password"
+              placeholder="Введіть пароль"
             />
             {errors.password && <span className="error-message">{errors.password}</span>}
           </div>
 
           <div className="form-group">
-            <label htmlFor="confirmPassword">Confirm Password</label>
+            <label htmlFor="confirmPassword">Підтвердьте пароль</label>
             <input
               type="password"
               id="confirmPassword"
@@ -107,16 +107,16 @@ const RegisterPage: React.FC = () => {
               value={formData.confirmPassword}
               onChange={handleChange}
               className={errors.confirmPassword ? 'error' : ''}
-              placeholder="Confirm your password"
+              placeholder="Повторіть пароль"
             />
             {errors.confirmPassword && <span className="error-message">{errors.confirmPassword}</span>}
           </div>
 
-          <button type="submit" className="register-btn">Register</button>
+          <button type="submit" className="register-btn">Зареєструватися</button>
         </form>
 
         <div className="login-link">
-          <p>Already have an account? <Link to="/login">Login here</Link></p>
+          <p>Вже є акаунт? <Link to="/login">Увійти</Link></p>
         </div>
       </div>
     </div>

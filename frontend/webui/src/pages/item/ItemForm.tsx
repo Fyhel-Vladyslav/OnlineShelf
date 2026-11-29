@@ -54,7 +54,7 @@ export const ItemForm: React.FC<ItemFormProps> = ({ initialValues, loading, onSu
   };
 
   if (shelfsLoading || attributesLoading) {
-    return <div style={{ color: 'white', textAlign: 'center' }}>Loading form options...</div>;
+    return <div style={{ color: 'white', textAlign: 'center' }}>Завантаження параметрів форми...</div>;
   }
 
   return (
@@ -83,7 +83,7 @@ export const ItemForm: React.FC<ItemFormProps> = ({ initialValues, loading, onSu
         <Form.Item name="bigImage" valuePropName="value" style={{ width: '100%', marginBottom: 0 ,borderRadius: '6px',padding: 10,border: '1px solid rgba(255, 255, 255, 0.4)',}}>
           <ImageShow 
             src={imageItem || ''} 
-            alt="Current Item"
+            alt="Поточна річ"
             onDeleteUrl={() => {
               setBigImageName(undefined);
               setIsDirty(true); // Форма стає dirty, бо ми видалили існуючу картинку
@@ -94,7 +94,7 @@ export const ItemForm: React.FC<ItemFormProps> = ({ initialValues, loading, onSu
         {/* На ItemForm залишаються ТІЛЬКИ кнопки розпізнавання, без дублюючої кнопки Видалити */}
         <div style={{ display: 'flex', gap: '15px', width: '100%', maxWidth: '100%', marginTop: '20px' }}>
           <Button style={{ backgroundColor: '#f5f5f5', color: '#4a4a4a', height: '60px', width: '50%', fontSize: '16px', borderRadius: '8px', textWrap: 'wrap', lineHeight: '1.2' }}>
-            Detect using camera
+            Розпізнати за допомогою камери
           </Button>
           <Button 
             style={{ backgroundColor: '#f5f5f5', color: '#4a4a4a', height: '60px', width: '50%', fontSize: '16px', borderRadius: '8px', textWrap: 'wrap', lineHeight: '1.2' }}
@@ -103,24 +103,24 @@ export const ItemForm: React.FC<ItemFormProps> = ({ initialValues, loading, onSu
               try {
                 const res = await refetchRecognizedAttributes();
                 const attrs = res.data;
-                if (!attrs) { message.warning('Nothing recognized'); return; }
+                if (!attrs) { message.warning('Нічого не розпізнано'); return; }
                 setIsDirty(true);
                 form.setFieldsValue({ attributeMatterial: attrs.attributeMaterial, attributeType: attrs.attributeType });
-              } catch { message.error('Failed to recognize image'); }
+              } catch { message.error('Не вдалося розпізнати зображення'); }
             }}
           >
-            Detect current image
+            Розпізнати поточне зображення
           </Button>
         </div>
       </div>
 
       {/* --- ПОЛЯ ФОРМИ --- */}
-      <Form.Item name="name" label={<span style={{ fontSize: '18px', color: 'white' }}>Name</span>} rules={[{ required: true, message: 'Input name!' }]} style={{ marginBottom: '25px' }} labelCol={{ span: 4 }} wrapperCol={{ span: 20 }}>
+      <Form.Item name="name" label={<span style={{ fontSize: '18px', color: 'white' }}>Назва</span>} rules={[{ required: true, message: 'Введіть назву!' }]} style={{ marginBottom: '25px' }} labelCol={{ span: 4 }} wrapperCol={{ span: 20 }}>
         <Input style={{ backgroundColor: 'transparent', color: 'white', border: '1px solid rgba(255, 255, 255, 0.4)', height: '40px' }} />
       </Form.Item>
 
-      <Form.Item name="shelfId" label={<span style={{ fontSize: '18px', color: 'white' }}>Shelf</span>} rules={[{ required: true, message: 'Select shelf!' }]} style={{ marginBottom: '50px' }} labelCol={{ span: 4 }} wrapperCol={{ span: 20 }}>
-        <Select placeholder="Select a shelf" style={{ width: '100%', height: '40px' }} className="dark-select" bordered={false}>
+      <Form.Item name="shelfId" label={<span style={{ fontSize: '18px', color: 'white' }}>Полиця</span>} rules={[{ required: true, message: 'Оберіть полицю!' }]} style={{ marginBottom: '50px' }} labelCol={{ span: 4 }} wrapperCol={{ span: 20 }}>
+        <Select placeholder="Оберіть полицю" style={{ width: '100%', height: '40px' }} className="dark-select" bordered={false}>
           {shelfs?.map(shelf => (<Option key={shelf.id} value={shelf.id}>{shelf.name}</Option>))}
         </Select>
       </Form.Item>
@@ -128,12 +128,12 @@ export const ItemForm: React.FC<ItemFormProps> = ({ initialValues, loading, onSu
       {/* Рядок 1 — Кольори */}
       <div className="attribute-row" style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', marginBottom: '25px' }}>
         <div className="attribute-field" style={{ flex: '1 1 250px' }}>
-          <Form.Item name="attributeColorMain" label={<span style={{ fontSize: '16px', color: 'white' }}>Color 1</span>} labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} style={{ marginBottom: 0 }}>
+          <Form.Item name="attributeColorMain" label={<span style={{ fontSize: '16px', color: 'white' }}>Колір 1</span>} labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} style={{ marginBottom: 0 }}>
             <ColorPicker showText className="color-picker-trigger" style={{ backgroundColor: '#333', border: 'none', color: 'white', width: 'auto' }}/>
           </Form.Item>
         </div>
         <div className="attribute-field" style={{ flex: '1 1 250px' }}>
-          <Form.Item name="attributeColorSecond" label={<span style={{ fontSize: '16px', color: 'white' }}>Color 2</span>} labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} style={{ marginBottom: 0 }}>
+          <Form.Item name="attributeColorSecond" label={<span style={{ fontSize: '16px', color: 'white' }}>Колір 2</span>} labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} style={{ marginBottom: 0 }}>
             <ColorPicker showText className="color-picker-trigger" style={{ backgroundColor: '#333', border: 'none', color: 'white', width: 'auto' }}/>
           </Form.Item>
         </div>
@@ -142,15 +142,15 @@ export const ItemForm: React.FC<ItemFormProps> = ({ initialValues, loading, onSu
       {/* Рядок 2 — Type та Season */}
       <div className="attribute-row" style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', marginBottom: '25px' }}>
         <div className="attribute-field attribute-selector-field" style={{ flex: '1 1 250px' }}>
-          <Form.Item name="attributeType" label={<span style={{ fontSize: '16px', color: 'white' }}>Type</span>} labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} style={{ marginBottom: 0 }}>
-            <Select placeholder="Select Type" style={{ width: '100%', height: '40px' }} className="dark-select-attribute" bordered={false}>
+          <Form.Item name="attributeType" label={<span style={{ fontSize: '16px', color: 'white' }}>Тип</span>} labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} style={{ marginBottom: 0 }}>
+            <Select placeholder="Оберіть тип" style={{ width: '100%', height: '40px' }} className="dark-select-attribute" bordered={false}>
               {getAttributeOptions('Type').map(option => <Option key={option.key} value={option.key}>{option.value}</Option>)}
             </Select>
           </Form.Item>
         </div>
         <div className="attribute-field attribute-selector-field" style={{ flex: '1 1 250px' }}>
-          <Form.Item name="attributeSeason" label={<span style={{ fontSize: '16px', color: 'white' }}>Season</span>} labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} style={{ marginBottom: 0 }}>
-            <Select placeholder="Select Season" style={{ width: '100%', height: '40px' }} className="dark-select-attribute" bordered={false}>
+          <Form.Item name="attributeSeason" label={<span style={{ fontSize: '16px', color: 'white' }}>Сезон</span>} labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} style={{ marginBottom: 0 }}>
+            <Select placeholder="Оберіть сезон" style={{ width: '100%', height: '40px' }} className="dark-select-attribute" bordered={false}>
               {getAttributeOptions('Season').map(option => <Option key={option.key} value={option.key}>{option.value}</Option>)}
             </Select>
           </Form.Item>
@@ -160,15 +160,15 @@ export const ItemForm: React.FC<ItemFormProps> = ({ initialValues, loading, onSu
       {/* Рядок 3 — Pattern та Material */}
       <div className="attribute-row" style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', marginBottom: '40px' }}>
         <div className="attribute-field attribute-selector-field" style={{ flex: '1 1 250px' }}>
-          <Form.Item name="attributePattern" label={<span style={{ fontSize: '16px', color: 'white' }}>Pattern</span>} labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} style={{ marginBottom: 0 }}>
-            <Select placeholder="Select Pattern" style={{ width: '100%', height: '40px' }} className="dark-select-attribute" bordered={false}>
+          <Form.Item name="attributePattern" label={<span style={{ fontSize: '16px', color: 'white' }}>Візерунок</span>} labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} style={{ marginBottom: 0 }}>
+            <Select placeholder="Оберіть візерунок" style={{ width: '100%', height: '40px' }} className="dark-select-attribute" bordered={false}>
               {getAttributeOptions('Pattern').map(option => <Option key={option.key} value={option.key}>{option.value}</Option>)}
             </Select>
           </Form.Item>
         </div>
         <div className="attribute-field attribute-selector-field" style={{ flex: '1 1 250px' }}>
-          <Form.Item name="attributeMatterial" label={<span style={{ fontSize: '16px', color: 'white' }}>Material</span>} labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} style={{ marginBottom: 0 }}>
-            <Select placeholder="Select Material" style={{ width: '100%', height: '40px' }} className="dark-select-attribute" bordered={false}>
+          <Form.Item name="attributeMatterial" label={<span style={{ fontSize: '16px', color: 'white' }}>Матеріал</span>} labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} style={{ marginBottom: 0 }}>
+            <Select placeholder="Оберіть матеріал" style={{ width: '100%', height: '40px' }} className="dark-select-attribute" bordered={false}>
               {getAttributeOptions('Material').map(option => <Option key={option.key} value={option.key}>{option.value}</Option>)}
             </Select>
           </Form.Item>
@@ -181,10 +181,10 @@ export const ItemForm: React.FC<ItemFormProps> = ({ initialValues, loading, onSu
       <Form.Item wrapperCol={{ span: 24 }} style={{ textAlign: 'center', marginTop: '60px', marginBottom: 0 }}>
         <Space size="middle">
           <Button type="primary" htmlType="submit" loading={loading} disabled={!isDirty} style={{ backgroundColor: isDirty ? "#377cf6" : "#f1f1f1", color: isDirty ? "white" : "rgba(0, 0, 0, 0.4)", borderRadius: '6px', fontSize: '18px', padding: '8px 25px' }}>
-            Save
+            Зберегти
           </Button>
           <Button onClick={onBack} style={{ backgroundColor: "white", color: "#3c3c3c", borderRadius: '6px', fontSize: '18px', padding: '8px 25px' }}>
-            Back
+            Назад
           </Button>
         </Space>
       </Form.Item>

@@ -62,7 +62,7 @@
 //       console.log("ПЕРЕВІРКА ФАЙЛУ:", payload.bigImage, "Тип:", typeof payload.bigImage);
 //       createItem.mutate(payload, {
 //         onSuccess: () => {
-//           message.success('Item created successfully');
+//           message.success('Річ створено');
 //           navigate("/shelfs");
 //         },
 //         onError: (error) => {
@@ -283,6 +283,7 @@ import { useNavigate } from 'react-router-dom';
 import { useCreateItem } from '@/hooks/items/useCreateItem';
 import { ItemForm } from '@/pages/item/ItemForm';
 import { useNotification } from '@/notification/useNotification';
+import { getErrorMessage } from '@/utils/errorMessage';
 import { message } from 'antd';
 import type { CreateItemDto } from '@/api/shelfs/itemsApi';
 
@@ -321,11 +322,11 @@ const CreateItemPage: React.FC = () => {
       };
 
       await createItem.mutateAsync(payload as any);
-      message.success('Item created successfully');
+      message.success('Річ створено');
       navigate("/shelfs");
     } catch (error: any) {
-      message.error('Failed to create item');
-      notify({ text: error.message, time: 3000 });
+      message.error('Не вдалося створити річ');
+      notify({ text: getErrorMessage(error), time: 3000 });
     } finally {
       setLoading(false);
     }
@@ -333,7 +334,7 @@ const CreateItemPage: React.FC = () => {
 
   return (
     <div className="item-create-page" style={{ backgroundColor: '#202020', minHeight: '100vh', padding: '40px', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <h1 style={{ color: 'white', fontSize: '50px', marginBottom: '50px' }}>New Item</h1>
+      <h1 style={{ color: 'white', fontSize: '50px', marginBottom: '50px' }}>Нова річ</h1>
       <ItemForm initialValues={defaultValues} loading={loading} onSubmit={handleSubmit} onBack={() => navigate('/shelfs')} />
     </div>
   );

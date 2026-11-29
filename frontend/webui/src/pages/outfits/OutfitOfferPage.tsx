@@ -101,9 +101,9 @@ const OutfitOfferPage: React.FC = () => {
   const hasResult = !!generate.data;
 
   const stepItems = [
-    { title: 'Context', description: 'Погода, сезон' },
-    { title: 'Include', description: includeIds.length ? `Обрано: ${includeIds.length}` : 'Обов\'язкові речі' },
-    { title: 'Exclude', description: excludeIds.length ? `Обрано: ${excludeIds.length}` : 'Небажані речі' },
+    { title: 'Контекст', description: 'Погода, сезон' },
+    { title: 'Включити', description: includeIds.length ? `Обрано: ${includeIds.length}` : 'Обов\'язкові речі' },
+    { title: 'Виключити', description: excludeIds.length ? `Обрано: ${excludeIds.length}` : 'Небажані речі' },
     { title: 'Чого бракує', description: 'Поради з еталонів' },
     { title: 'Результати', disabled: !hasResult },
   ];

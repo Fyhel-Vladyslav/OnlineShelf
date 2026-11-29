@@ -4,6 +4,21 @@
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
 ## 2026-11-29
+- Fixed stale batch counters: the batch list is now refreshed during and after photo uploads (throttled), so the existing polling starts while photos are in the queue (webui UploadTab, useRefreshBatches)
+- Added an "Оновити" button to the designer batches tab that re-reads the batch list immediately (webui BatchesTab, DesignerPage)
+- Changed the designer batch rules: nothing is selected by default (the newest-batch fallback is removed), the selector has a clear button to return to the empty value, "Створити партію" is available only with no batch selected and with photos waiting in the queue, and it creates the batch and uploads the queue into it in one step, so repeated clicks can no longer create duplicate batches (webui DesignerPage, BatchSelect, UploadTab)
+- Changed the Review tab hint to ask to select a batch when batches exist (webui DesignerPage)
+- Changed notifications to disappear immediately when the mouse pointer hovers over them instead of waiting for their display time (webui NotificationRoot)
+- Removed the deprecated baseUrl from tsconfig.app.json (the "@/*" paths alias works without it), which silences the TypeScript 6 deprecation error (webui tsconfig.app.json)
+- Added a status icon (check for 2xx or green, exclamation for 4xx or orange, cross for 5xx or red, info otherwise) in a light circle on the left of each notification, a rounded card with a shrinking time bar, and an accessible close button (webui NotificationRoot, notificationVariant)
+- Removed the dead "Скинути пароль" button (route /reset-user-password does not exist) with its "Аватар" row from the Edit User form (webui UserEditPage)
+- Removed the "Відновити пароль" stub button, its alert handler and CSS from the settings page (webui SettingsPage)
+- Removed the leftover dev-only Jwt:SigningKey from the Development settings of Gateway, UserService, ShelfsService, OutfitOfferService and PersonalizationService; the key now comes only from JWT_SIGNING_KEY (.env) or an environment variable (appsettings.Development.json, comments in appsettings.json and JwtAuthorizationExtension)
+- Removed unused settings: Jwt:ExpiryMinutes (UserService, ShelfsService; token lifetime is hardcoded in SignIn/RefreshToken), GrpcSettings:ParseImageServiceUrl (ImageService), the unread "local" connection string and empty ConnectionStrings (UserService Development), the empty GrpcConfigs (ShelfsService Development)
+- Changed all remaining English UI labels to Ukrainian: header, login/register/settings, shelves, item form, user management, outfit steps and penalty rule names (webui)
+- Added the Ukrainian antd locale (uk_UA) to the app ConfigProvider and set the page language and title (webui App, index.html)
+- Added getErrorMessage to show Ukrainian error texts instead of the English Axios messages in notifications and user update toasts (webui utils/errorMessage, ShelfsPage, CreateItemPage, ItemEditPage, useUpdateUser)
+- Added plan for the purchase suggestions UI (FR-5) and the premium-only purchase check with facts only (FR-6) (Claude outputs/PLAN_08_gap_purchase_check.md)
 - Changed the header: the nickname chip now opens the profile settings (/settings) and the separate Settings link is removed (webui Header)
 - Added a Logout button and the current user's nickname (loaded from the own profile) to the header for authorized users, and reduced the guest header to the Login button only (webui Header)
 - Changed the UserService seeder to create one user per role (admin, user, premium, designer) plus a role-less "test" user, each with a hashed password equal to the login, and fixed the role-link guard that checked Roles instead of UserRoleLinks (UserService DatabaseSeeder)

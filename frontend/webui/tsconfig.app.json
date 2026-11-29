@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "baseUrl": ".", // Required for paths to work
+    // Без baseUrl (застарів у TS 6): paths рахуються від теки цього tsconfig
     "paths": {
       "@/*": ["./src/*"] // Maps @/ to the src folder
     },

@@ -59,16 +59,16 @@ const Header: React.FC = () => {
   }, [location.pathname]);
 
   const mainLinks: NavItem[] = [
-    { to: '/shelfs', label: 'Wardrobe', icon: <AppstoreOutlined /> },
-    { to: '/outfits', label: 'Outfits', icon: <ThunderboltOutlined /> },
-    ...(isDesigner ? [{ to: '/designer', label: 'Designer', icon: <SkinOutlined /> }] : []),
-    ...(isAdmin ? [{ to: '/user-management', label: 'Users', icon: <TeamOutlined /> }] : []),
+    { to: '/shelfs', label: 'Гардероб', icon: <AppstoreOutlined /> },
+    { to: '/outfits', label: 'Образи', icon: <ThunderboltOutlined /> },
+    ...(isDesigner ? [{ to: '/designer', label: 'Дизайнер', icon: <SkinOutlined /> }] : []),
+    ...(isAdmin ? [{ to: '/user-management', label: 'Користувачі', icon: <TeamOutlined /> }] : []),
   ];
 
   // Гість бачить лише Login; авторизований: Logout і праворуч нього іконка з нікнеймом, що відкриває налаштування профілю
   const accountLinks: NavItem[] = isAuthorized
     ? []
-    : [{ to: '/login', label: 'Login', icon: <LoginOutlined /> }];
+    : [{ to: '/login', label: 'Вхід', icon: <LoginOutlined /> }];
 
   const renderAccountExtras = () =>
     isAuthorized && (
@@ -77,19 +77,19 @@ const Header: React.FC = () => {
           <span className="nav-link-icon">
             <LogoutOutlined />
           </span>
-          <span className="nav-link-label">Logout</span>
+          <span className="nav-link-label">Вийти</span>
         </button>
-        {/* Показуємо завжди, поки є токен: без нікнейма (ще вантажиться чи профіль недоступний) лишається "Profile", щоб налаштування не зникли */}
+        {/* Показуємо завжди, поки є токен: без нікнейма (ще вантажиться чи профіль недоступний) лишається "Профіль", щоб налаштування не зникли */}
         <NavLink
           to="/settings"
           className={({ isActive }) => `nav-user${isActive ? ' nav-user-active' : ''}`}
-          title="Profile settings"
-          aria-label="Profile settings"
+          title="Налаштування профілю"
+          aria-label="Налаштування профілю"
         >
           <span className="nav-link-icon">
             <UserOutlined />
           </span>
-          <span className="nav-user-name">{nickname ?? 'Profile'}</span>
+          <span className="nav-user-name">{nickname ?? 'Профіль'}</span>
         </NavLink>
       </>
     );
@@ -108,7 +108,7 @@ const Header: React.FC = () => {
   return (
     <header className="header">
       <div className="header-inner">
-        <Link to="/shelfs" className="brand" aria-label="OnlineShelf — wardrobe">
+        <Link to="/shelfs" className="brand" aria-label="OnlineShelf — гардероб">
           <span className="brand-mark">
             <SkinOutlined />
           </span>
@@ -116,10 +116,10 @@ const Header: React.FC = () => {
         </Link>
 
         {/* Десктопна навігація */}
-        <nav className="nav nav-desktop" aria-label="Main navigation">
+        <nav className="nav nav-desktop" aria-label="Головна навігація">
           {mainLinks.map(renderLink)}
         </nav>
-        <nav className="nav nav-desktop nav-account" aria-label="Account navigation">
+        <nav className="nav nav-desktop nav-account" aria-label="Навігація акаунта">
           {accountLinks.map(renderLink)}
           {renderAccountExtras()}
         </nav>
@@ -129,7 +129,7 @@ const Header: React.FC = () => {
           type="button"
           className="menu-btn"
           onClick={() => setMenuOpen(true)}
-          aria-label="Open menu"
+          aria-label="Відкрити меню"
           aria-expanded={menuOpen}
         >
           <MenuOutlined />
@@ -146,12 +146,12 @@ const Header: React.FC = () => {
         styles={{ body: { padding: 0 }, header: { display: 'none' } }}
       >
         <div className="drawer-head">
-          <span className="brand-name">Menu</span>
-          <button type="button" className="menu-btn" onClick={() => setMenuOpen(false)} aria-label="Close menu">
+          <span className="brand-name">Меню</span>
+          <button type="button" className="menu-btn" onClick={() => setMenuOpen(false)} aria-label="Закрити меню">
             <CloseOutlined />
           </button>
         </div>
-        <nav className="nav nav-drawer" aria-label="Mobile navigation">
+        <nav className="nav nav-drawer" aria-label="Мобільна навігація">
           {mainLinks.map(renderLink)}
           <div className="drawer-divider" />
           {accountLinks.map(renderLink)}

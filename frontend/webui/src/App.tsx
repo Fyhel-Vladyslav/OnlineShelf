@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { ConfigProvider } from 'antd';
+import ukUA from 'antd/locale/uk_UA';
 import { StrictMode } from 'react';
 import Layout from './components/Layout/Layout';
 import LoginPage from './pages/auth/LoginPage';
@@ -43,7 +44,7 @@ const appTheme = {
 function App() {
   return (
     <StrictMode>
-      <ConfigProvider theme={appTheme}>
+      <ConfigProvider theme={appTheme} locale={ukUA}>
       <NotificationRoot />
       <Router>
         <Layout>

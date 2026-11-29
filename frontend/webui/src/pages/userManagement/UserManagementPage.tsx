@@ -47,14 +47,14 @@ const UserManagementPage: React.FC = () => {
       width: '15%',
     },
     {
-      title: 'Role',
+      title: 'Роль',
       dataIndex: 'roles',
       key: 'roles',
       width: '8%',
       align: 'right' as AlignType,
       render: (roles: string[]) => {
         if (!roles || roles.length === 0) {
-          return <span style={{ color: 'gray', textAlign: 'center', display: 'block' }}>no roles</span>;
+          return <span style={{ color: 'gray', textAlign: 'center', display: 'block' }}>немає ролей</span>;
         }
         return (
           <Space size="small">
@@ -68,13 +68,13 @@ const UserManagementPage: React.FC = () => {
       },
     },
     {
-      title: 'Login',
+      title: 'Логін',
       dataIndex: 'login',
       key: 'login',
       width: '52%',
     },
     {
-      title: 'Actions',
+      title: 'Дії',
       key: 'actions',
       width: '25%',
       align: 'right' as AlignType,
@@ -85,7 +85,7 @@ const UserManagementPage: React.FC = () => {
             icon={<EditOutlined />}
             onClick={() => handleEdit(record)}
           >
-            Edit
+            Редагувати
           </Button>
           <Button
             type="link"
@@ -93,19 +93,19 @@ const UserManagementPage: React.FC = () => {
             icon={<DeleteOutlined />}
             onClick={() => handleDelete(record.id)}
           >
-            Delete
+            Видалити
           </Button>
         </Space>
       ),
     },
   ];
 
-  if (isLoading) return <div>Loading...</div>;
-  if (error) return <div>Error loading users</div>;
+  if (isLoading) return <div>Завантаження...</div>;
+  if (error) return <div>Не вдалося завантажити користувачів</div>;
 
   return (
     <div className="user-management-page">
-      <h1>User Management</h1>
+      <h1>Керування користувачами</h1>
       <Table
         columns={columns}
         dataSource={users}
@@ -114,15 +114,15 @@ const UserManagementPage: React.FC = () => {
         className="user-table"
       />
       <Modal
-        title="Confirm Delete"
+        title="Підтвердіть видалення"
         open={deleteModalVisible}
         onOk={confirmDelete}
         onCancel={cancelDelete}
-        okText="Delete"
-        cancelText="Cancel"
+        okText="Видалити"
+        cancelText="Скасувати"
         okButtonProps={{ danger: true }}
       >
-        <p>Are you sure you want to delete this user?</p>
+        <p>Ви впевнені, що хочете видалити цього користувача?</p>
       </Modal>
     </div>
   );
