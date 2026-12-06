@@ -6,6 +6,7 @@ import {
   LoginOutlined,
   LogoutOutlined,
   MenuOutlined,
+  ShoppingCartOutlined,
   SkinOutlined,
   TeamOutlined,
   ThunderboltOutlined,
@@ -52,6 +53,8 @@ const Header: React.FC = () => {
   const isAdmin = roles.includes('Admin');
   // Сторінка дизайнера доступна ролям Designer і Admin (як DesignerPolicy на бекенді)
   const isDesigner = roles.includes('Designer') || isAdmin;
+  // Перевірка покупки доступна PremiumUser і Admin (як PremiumPolicy на бекенді)
+  const isPremium = roles.includes('PremiumUser') || isAdmin;
 
   // Закриваємо мобільне меню після переходу на іншу сторінку
   useEffect(() => {
@@ -61,6 +64,7 @@ const Header: React.FC = () => {
   const mainLinks: NavItem[] = [
     { to: '/shelfs', label: 'Гардероб', icon: <AppstoreOutlined /> },
     { to: '/outfits', label: 'Образи', icon: <ThunderboltOutlined /> },
+    ...(isPremium ? [{ to: '/purchase-check', label: 'Чи купувати?', icon: <ShoppingCartOutlined /> }] : []),
     ...(isDesigner ? [{ to: '/designer', label: 'Дизайнер', icon: <SkinOutlined /> }] : []),
     ...(isAdmin ? [{ to: '/user-management', label: 'Користувачі', icon: <TeamOutlined /> }] : []),
   ];

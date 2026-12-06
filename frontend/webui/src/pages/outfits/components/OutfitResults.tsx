@@ -202,15 +202,23 @@ const OutfitCard: React.FC<OutfitCardProps> = ({ outfit, index, tryState, isTryP
   );
 };
 
-const OutfitItemView: React.FC<{ item: OutfitItemDto }> = ({ item }) => {
-  const { data: imageUrl } = useImage(item.bigImage ?? undefined);
+interface OutfitItemViewProps {
+  item: OutfitItemDto;
+  /** Готове зображення замість завантаження за `bigImage` (локальне прев'ю кандидата на покупку). */
+  imageSrc?: string;
+  /** Підпис віртуальної речі; `null` ховає тег. За замовчуванням: порада з FR-5. */
+  virtualLabel?: string | null;
+}
+
+export const OutfitItemView: React.FC<OutfitItemViewProps> = ({ item, imageSrc, virtualLabel = 'Порада: докупити' }) => {
+  const { data: imageUrl } = useImage(imageSrc ? undefined : item.bigImage ?? undefined);
 
   return (
     <div className={styles.outfitItem}>
-      <img src={imageUrl ?? noImage} alt={item.name} className={styles.outfitImage} />
+      <img src={imageSrc ?? imageUrl ?? noImage} alt={item.name} className={styles.outfitImage} />
       <Tag style={{ marginTop: 4, marginInlineEnd: 0 }}>{slotLabels[item.slot] ?? item.slot}</Tag>
       <div className={styles.itemName} title={item.name}>{item.name}</div>
-      {item.isVirtual && <Tag color="gold">Порада: докупити</Tag>}
+      {item.isVirtual && virtualLabel && <Tag color="gold">{virtualLabel}</Tag>}
     </div>
   );
 };

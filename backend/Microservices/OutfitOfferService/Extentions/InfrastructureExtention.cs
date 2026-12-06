@@ -11,6 +11,7 @@ using OutfitOfferService.src.OutfitOfferService.Host.Features.Services;
 using OutfitOfferService.src.OutfitOfferService.Host.Services.Grpc;
 using OutfitOfferService.src.OutfitOfferService.Host.Services.OutfitGeneration;
 using OutfitOfferService.src.OutfitOfferService.Host.Services.Personalization;
+using OutfitOfferService.src.OutfitOfferService.Host.Services.PurchaseCheck;
 using OutfitOfferService.src.OutfitOfferService.Host.Services.Suggestions;
 using NetworkClient = OutfitNetworkService.Protos.OutfitNetworkService.OutfitNetworkServiceClient;
 using WardrobeClient = ShelfsService.Protos.Wardrobe.WardrobeClient;
@@ -96,6 +97,14 @@ namespace OutfitOfferService.Extentions
             services.Configure<GapAnalysisOptions>(configuration.GetSection(GapAnalysisOptions.SectionName));
             services.AddSingleton<ReferenceCatalog>();
             services.AddScoped<GapSuggestionService>();
+
+            // Перевірка покупки (FR-6): розбір фото кандидата, кеш за хешем, сервіс і ліміт запитів
+            services.Configure<PurchaseCheckOptions>(configuration.GetSection(PurchaseCheckOptions.SectionName));
+            services.AddMemoryCache();
+            services.AddScoped<IClothingPhotoAnalyzer, GrpcClothingPhotoAnalyzer>();
+            services.AddScoped<CandidateAnalysisCache>();
+            services.AddScoped<PurchaseCheckService>();
+            services.AddSingleton<PurchaseCheckThrottle>();
 
             services.AddFastEndpoints();
 

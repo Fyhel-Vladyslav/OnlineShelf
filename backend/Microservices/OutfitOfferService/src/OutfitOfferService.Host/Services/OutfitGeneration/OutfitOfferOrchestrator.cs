@@ -15,6 +15,12 @@ public sealed record GenerateOfferCommand
     public IReadOnlyCollection<Guid> ExcludeItemIds { get; init; } = [];
     public bool OnlyFavorite { get; init; }
     public int? TopN { get; init; }
+
+    /// <summary>Додаткові речі поза гардеробом (віртуальний кандидат перевірки покупки): йдуть у пул разом із гардеробом.</summary>
+    public IReadOnlyCollection<WardrobeItem> ExtraItems { get; init; } = [];
+
+    /// <summary>Фаза сезону замість обчисленої за датою (1..12); значення поза цим діапазоном ігнорується.</summary>
+    public int? SeasonPhaseOverride { get; init; }
 }
 
 public sealed record OfferResult(
@@ -68,8 +74,15 @@ public sealed class OutfitOfferOrchestrator(
         }
 
         var weather = weatherTask.Result;
-        var wardrobe = wardrobeTask.Result;
-        var seasonPhase = SeasonCalculator.CurrentPhase(timeProvider.GetUtcNow().UtcDateTime, command.Latitude);
+        IReadOnlyList<WardrobeItem> wardrobe = wardrobeTask.Result;
+        if (command.ExtraItems.Count > 0)
+        {
+            wardrobe = [.. wardrobe, .. command.ExtraItems];
+        }
+
+        var seasonPhase = command.SeasonPhaseOverride is >= 1 and <= SeasonCalculator.PhaseCount
+            ? command.SeasonPhaseOverride.Value
+            : SeasonCalculator.CurrentPhase(timeProvider.GetUtcNow().UtcDateTime, command.Latitude);
 
         var missingIncludes = command.IncludeItemIds.Where(id => wardrobe.All(i => i.Id != id)).ToList();
         if (missingIncludes.Count > 0)
