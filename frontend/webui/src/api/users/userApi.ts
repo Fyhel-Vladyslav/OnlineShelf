@@ -39,6 +39,14 @@ export const userApi = {
   deleteUser: (userId: string) =>
     httpClient.delete<UserDto>(`/users/${userId}`),
 
+  /** Підтвердження пошти за токеном із листа (анонімно). */
+  confirmEmail: (token: string) =>
+    httpClient.post<void>("/users/confirm-email", { token }),
+
+  /** Повторний лист підтвердження; не частіше ніж раз на хвилину (інакше 429). */
+  resendConfirmation: () =>
+    httpClient.post<void>("/users/resend-confirmation"),
+
   signIn: async (login: string, password: string) => {
     const response = await httpClient.post<TokenResponse>("/users/sign-in", {
       login, 

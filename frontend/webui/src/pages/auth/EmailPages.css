@@ -1,0 +1,83 @@
+/* Сторінки підтвердження пошти: та сама картка, що й на сторінці блокування, але з акцентним кольором */
+.email-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(100vh - var(--header-h));
+  padding: var(--page-pad);
+  background:
+    radial-gradient(900px 420px at 50% -10%, rgba(124, 140, 255, 0.14), transparent 70%),
+    var(--bg);
+}
+
+.email-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 2rem;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.email-icon {
+  display: inline-flex;
+  margin-bottom: 0.75rem;
+  font-size: 44px;
+  color: var(--accent);
+}
+
+.email-icon.is-error {
+  color: var(--danger);
+}
+
+.email-card h2 {
+  margin: 0 0 0.75rem;
+  color: var(--text);
+}
+
+.email-card p {
+  margin: 0 0 1.25rem;
+  color: var(--text-muted);
+}
+
+.email-status {
+  min-height: 1.4em;
+  margin-bottom: 1rem;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.email-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
+.email-btn {
+  display: inline-block;
+  text-decoration: none;
+  padding: 10px 20px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.email-btn.is-primary {
+  border-color: transparent;
+  color: #fff;
+  background: var(--accent-strong);
+}
+
+.email-btn.is-primary:hover:not(:disabled) {
+  background: var(--accent);
+}
+
+.email-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

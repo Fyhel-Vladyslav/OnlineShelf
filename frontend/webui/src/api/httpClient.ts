@@ -1,7 +1,7 @@
 import axios, { AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
 import { authService } from "@/hooks/jwtauth/AuthService";
 import type { TokenResponse } from "@/api/users/userApi"; // Імпортуємо новий тип відповіді
-import { USER_BLOCKED_CODE } from "@/api/users/userState";
+import { USER_BLOCKED_CODE, EMAIL_NOT_CONFIRMED_CODE } from "@/api/users/userState";
 
 // Створення базового екземпляра Axios з налаштуваннями
 export const httpClient = axios.create({
@@ -70,6 +70,12 @@ httpClient.interceptors.response.use(
     // Токени більше нічого не дають, тому чистимо їх і показуємо сторінку блокування, а не звичайну помилку.
     if (isBlockedResponse(error)) {
       handleBlocked();
+      return Promise.reject(error);
+    }
+
+    // Пошту не підтверджено: токени лишаємо (потрібні, щоб надіслати лист повторно), але далі пускаємо лише на /verify-email
+    if (isEmailNotConfirmedResponse(error)) {
+      handleEmailNotConfirmed();
       return Promise.reject(error);
     }
 
@@ -190,5 +196,19 @@ function handleBlocked() {
   authService.clearTokens();
   if (window.location.pathname !== "/blocked") {
     window.location.href = "/blocked";
+  }
+}
+
+/** Чи це відповідь 403 для користувача з непідтвердженою поштою (код email_not_confirmed). */
+function isEmailNotConfirmedResponse(error: unknown): boolean {
+  const response = (error as AxiosError<{ code?: string }> | undefined)?.response;
+  return response?.status === 403 && response.data?.code === EMAIL_NOT_CONFIRMED_CODE;
+}
+
+/** Відкриває сторінку «Підтвердіть пошту»; на самій сторінці підтвердження й на ній самій нічого не робить. */
+function handleEmailNotConfirmed() {
+  const path = window.location.pathname;
+  if (path !== "/verify-email" && path !== "/confirm-email") {
+    window.location.href = "/verify-email";
   }
 }

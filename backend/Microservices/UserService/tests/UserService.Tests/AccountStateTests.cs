@@ -38,6 +38,16 @@ public class UserStateEnumTests
     [InlineData(-1, false)]
     public void Unknown_state_is_not_defined(int state, bool defined) => Assert.Equal(defined, state.IsDefined());
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    public void Only_new_state_is_restricted(int state, bool restricted) => Assert.Equal(restricted, state.IsRestricted());
+
+    [Fact]
+    public void Email_not_confirmed_response_has_stable_code() =>
+        Assert.Equal("email_not_confirmed", AccountBlockedResponse.EmailNotConfirmed.Code);
+
     [Fact]
     public void Blocked_response_has_stable_code() =>
         Assert.Equal("user_blocked", AccountBlockedResponse.Blocked.Code);
@@ -93,15 +103,49 @@ public class BlockedUserMiddlewareTests
         Assert.Equal(0, reader.Calls);
     }
 
-    [Theory]
-    [InlineData(UserState.Active)]
-    [InlineData(UserState.New)] // правил для New ще немає: він нічого не обмежує
-    public async Task Allowed_states_pass(UserState state)
+    [Fact]
+    public async Task Active_state_passes()
     {
-        var (next, context) = await Run(Context(true), new FakeReader((int)state));
+        var (next, context) = await Run(Context(true), new FakeReader((int)UserState.Active));
 
         Assert.True(next);
         Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task New_user_gets_403_email_not_confirmed_outside_allowed_paths()
+    {
+        var context = Context(true);
+        context.Request.Path = "/users/getById";
+        var (next, ctx) = await Run(context, new FakeReader((int)UserState.New));
+
+        Assert.False(next);
+        Assert.Equal(StatusCodes.Status403Forbidden, ctx.Response.StatusCode);
+        ctx.Response.Body.Position = 0;
+        using var doc = await JsonDocument.ParseAsync(ctx.Response.Body);
+        Assert.Equal("email_not_confirmed", doc.RootElement.GetProperty("code").GetString());
+    }
+
+    [Theory]
+    [InlineData("/users/me/status")]
+    [InlineData("/users/resend-confirmation")]
+    [InlineData("/users/refresh-token")]
+    [InlineData("/Users/Me/Status/")]
+    public async Task New_user_may_use_allowed_paths(string path)
+    {
+        var context = Context(true);
+        context.Request.Path = path;
+        var (next, _) = await Run(context, new FakeReader((int)UserState.New));
+        Assert.True(next);
+    }
+
+    [Fact]
+    public async Task Blocked_user_is_refused_even_on_allowed_paths()
+    {
+        var context = Context(true);
+        context.Request.Path = "/users/me/status";
+        var (next, _) = await Run(context, new FakeReader((int)UserState.Blocked));
+        Assert.False(next);
     }
 
     [Fact]

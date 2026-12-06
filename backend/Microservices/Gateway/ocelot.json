@@ -115,6 +115,33 @@
       ]
     },
     {
+      "UpstreamPathTemplate": "/users/confirm-email",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/users/confirm-email",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "userservice",
+          "Port": 8080
+        }
+      ]
+    },
+    {
+      "UpstreamPathTemplate": "/users/resend-confirmation",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/users/resend-confirmation",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "userservice",
+          "Port": 8080
+        }
+      ]
+    },
+    {
       "UpstreamPathTemplate": "/users/refresh-token",
       "UpstreamHttpMethod": [ "POST" ],
       "DownstreamPathTemplate": "/users/refresh-token",

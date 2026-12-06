@@ -63,6 +63,7 @@ public static class DatabaseSeeder
                 Login = seed.Login,
                 Email = seed.Email,
                 State = (int)UserState.Active,
+                EmailVerified = true,
                 PasswordHash = "",
                 DateCreated = SeedDate,
                 UpdatedAt = SeedDate

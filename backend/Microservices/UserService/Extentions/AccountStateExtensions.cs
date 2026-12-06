@@ -53,6 +53,13 @@ public sealed class CachedUserStateReader(IMemoryCache cache, IServiceScopeFacto
 
 public static class BlockedResponse
 {
+    /// <summary>403 з кодом email_not_confirmed: пошту не підтверджено, дія недоступна.</summary>
+    public static async Task WriteEmailNotConfirmedAsync(HttpContext context, CancellationToken ct = default)
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await context.Response.WriteAsJsonAsync(AccountBlockedResponse.EmailNotConfirmed, ct);
+    }
+
     /// <summary>403 з тілом {code: "user_blocked", message}. Клієнт за кодом відрізняє блокування від браку прав.</summary>
     public static async Task WriteAsync(HttpContext context, CancellationToken ct = default)
     {
@@ -63,11 +70,26 @@ public static class BlockedResponse
 
 /// <summary>
 /// Перевіряє стан автентифікованого користувача на кожному запиті до UserService. Заблокований отримує 403 user_blocked
-/// ще до маршрутизації, тож жодна дія (включно зі зміною профілю) не виконується. Запити без токена (вхід, реєстрація)
+/// ще до маршрутизації, тож жодна дія (включно зі зміною профілю) не виконується. Користувач зі станом New (пошту
+/// не підтверджено) отримує 403 email_not_confirmed скрізь, крім RestrictedAllowedPaths. Запити без токена (вхід, реєстрація)
 /// проходять далі: вхід і оновлення токена перевіряють стан самі.
 /// </summary>
 public sealed class BlockedUserMiddleware(RequestDelegate next)
 {
+    /// <summary>
+    /// Єдині шляхи, доступні зі станом New: перевірка стану, повторний лист і оновлення токена (вхід і підтвердження
+    /// анонімні й сюди не потрапляють). Усе інше дає 403 email_not_confirmed.
+    /// </summary>
+    public static readonly string[] RestrictedAllowedPaths =
+    [
+        "/" + ApiRoutes.MyStatus,
+        "/" + ApiRoutes.ResendConfirmation,
+        "/" + ApiRoutes.RefreshToken,
+    ];
+
+    public static bool IsAllowedWhenRestricted(PathString path) =>
+        RestrictedAllowedPaths.Any(p => string.Equals(p, path.Value?.TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
+
     public async Task InvokeAsync(HttpContext context, IUserStateReader states)
     {
         if (context.User.Identity?.IsAuthenticated == true)
@@ -79,6 +101,12 @@ public sealed class BlockedUserMiddleware(RequestDelegate next)
                 if (state is int value && value.IsBlocked())
                 {
                     await BlockedResponse.WriteAsync(context, context.RequestAborted);
+                    return;
+                }
+
+                if (state is int restricted && restricted.IsRestricted() && !IsAllowedWhenRestricted(context.Request.Path))
+                {
+                    await BlockedResponse.WriteEmailNotConfirmedAsync(context, context.RequestAborted);
                     return;
                 }
             }

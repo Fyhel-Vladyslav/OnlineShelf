@@ -9,6 +9,7 @@ using UserService.src.UserService.Common.DTOs;
 using UserService.src.UserService.Common.Interfaces;
 using UserService.src.UserService.Common;
 using UserService.Extentions;
+using UserService.src.UserService.Host.Features.Email;
 
 namespace UserService.src.UserService.Host.Features.Users;
 public sealed record CreateUserCommand(CreateUserDto newUser) : IRequest<ErrorOr<UserDto>>;
@@ -31,7 +32,8 @@ internal sealed class CreateUserCommandValidator : AbstractValidator<CreateUserC
 public class CreateUserCommandHandler(
     IPasswordHasher<User> passwordHasher,
     IUserRepository repos,
-    IRoleResolver roleResolver
+    IRoleResolver roleResolver,
+    IEmailConfirmationService emailConfirmation
     ) : Endpoint<CreateUserCommand, UserDto>
 {
     private static readonly List<string> DefaultRoles = ["User"];
@@ -48,6 +50,12 @@ public class CreateUserCommandHandler(
         // Пароль у лог не потрапляє
         Log.Debug("-->request: login {Login}, email {Email}", request.newUser.Login, request.newUser.Email);
         var user = FromDTO(request.newUser);
+
+        // Користувача з панелі керування створює адміністратор: пошту він відповідає, тож обліковий запис одразу активний.
+        // Самореєстрація дає New і лист підтвердження.
+        var createdByAdmin = User.IsAdmin();
+        user.State = (int)(createdByAdmin ? UserState.Active : UserState.New);
+        user.EmailVerified = createdByAdmin;
 
         if (!await repos.CheckUserLoginAndEmailUniqueAsync(request.newUser.Login, request.newUser.Email, ct))
         {
@@ -66,6 +74,12 @@ public class CreateUserCommandHandler(
         Log.Debug("Adding roles: {@Roles}", roles);
         await roleResolver.ResolveRolesAsync(roles, newUser.Id);
         Log.Debug("Roles successfully added");
+
+        if (!createdByAdmin)
+        {
+            // Збій пошти не ламає реєстрацію: лист можна запросити повторно
+            await emailConfirmation.IssueAsync(newUser, rateLimit: false, ct);
+        }
         
         Log.Information("New user created: {@NewUser}", newUser);
         await Send.OkAsync(newUser.ToDto(), cancellation: ct);

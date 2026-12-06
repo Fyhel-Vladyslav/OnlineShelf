@@ -6,7 +6,7 @@ namespace UserService.src.UserService.Common;
 /// </summary>
 public enum UserState
 {
-    /// <summary>Щойно зареєстрований, пошту не активовано. Правил для цього стану ще немає (PLAN_09), тож він не обмежує дій.</summary>
+    /// <summary>Щойно зареєстрований, пошту не активовано: доступні лише вхід, підтвердження пошти, повторний лист і вихід.</summary>
     New = 0,
 
     /// <summary>Активний користувач.</summary>
@@ -18,8 +18,11 @@ public enum UserState
 
 public static class UserStateExtensions
 {
-    /// <summary>Чи заборонено станові будь-які дії. Зараз це лише Blocked; New з'явиться тут, коли буде активація пошти.</summary>
+    /// <summary>Чи заборонено станові будь-які дії (лише Blocked).</summary>
     public static bool IsBlocked(this int state) => state == (int)UserState.Blocked;
+
+    /// <summary>Чи обмежено стан: пошту не підтверджено (New), доступні лише дії з RestrictedAllowedPaths.</summary>
+    public static bool IsRestricted(this int state) => state == (int)UserState.New;
 
     public static bool IsDefined(this int state) => Enum.IsDefined(typeof(UserState), state);
 }
@@ -31,6 +34,12 @@ public static class UserStateExtensions
 public sealed record AccountBlockedResponse(string Code, string Message)
 {
     public const string BlockedCode = "user_blocked";
+
+    public const string EmailNotConfirmedCode = "email_not_confirmed";
+
+    public static readonly AccountBlockedResponse EmailNotConfirmed = new(
+        EmailNotConfirmedCode,
+        "Підтвердіть пошту: перейдіть за посиланням із листа або надішліть лист повторно.");
 
     public static readonly AccountBlockedResponse Blocked = new(
         BlockedCode,

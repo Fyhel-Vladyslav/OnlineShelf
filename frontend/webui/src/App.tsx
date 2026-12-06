@@ -6,6 +6,8 @@ import Layout from './components/Layout/Layout';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import BlockedPage from './pages/auth/BlockedPage';
+import VerifyEmailPage from './pages/auth/VerifyEmailPage';
+import ConfirmEmailPage from './pages/auth/ConfirmEmailPage';
 import SettingsPage from './pages/settings/SettingsPage';
 import UserManagementPage from './pages/userManagement/UserManagementPage';
 import UserEditPage from './pages/userManagement/UserEditPage';
@@ -54,6 +56,8 @@ function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/blocked" element={<BlockedPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/confirm-email" element={<ConfirmEmailPage />} />
         
             <Route element={<ProtectedRoute />}>
               <Route path="/settings" element={<SettingsPage />} />

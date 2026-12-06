@@ -3,7 +3,7 @@
  * (UserService.Common/UserState.cs) і збережені в БД, тож порядок міняти не можна.
  */
 export const UserState = {
-  /** Щойно зареєстрований, пошту не активовано. Правил для цього стану ще немає (див. PLAN_09), тому він нічого не обмежує. */
+  /** Щойно зареєстрований, пошту не підтверджено: доступні лише вхід, підтвердження, повторний лист і вихід (інше дає 403 email_not_confirmed). */
   New: 0,
   Active: 1,
   /** Жодних дій: вхід, оновлення токена й будь-які запити відхиляються з 403 user_blocked. */
@@ -29,3 +29,6 @@ export const getUserStateLabel = (state: number): string =>
 
 /** Значення поля code у відповіді 403 для заблокованого користувача (UserService і Gateway). */
 export const USER_BLOCKED_CODE = 'user_blocked';
+
+/** Значення code у відповіді 403 для користувача, який не підтвердив пошту (стан New). */
+export const EMAIL_NOT_CONFIRMED_CODE = 'email_not_confirmed';
