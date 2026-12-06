@@ -39,6 +39,12 @@ export const userApi = {
   deleteUser: (userId: string) =>
     httpClient.delete<UserDto>(`/users/${userId}`),
 
+  /** Самореєстрація: користувач одержує стан New і лист підтвердження. 409, якщо логін або пошта зайняті. */
+  register: (login: string, email: string, password: string) =>
+    httpClient.post<UserDto>("/users/add-user", {
+      newUser: { login, email, password },
+    }),
+
   /** Підтвердження пошти за токеном із листа (анонімно). */
   confirmEmail: (token: string) =>
     httpClient.post<void>("/users/confirm-email", { token }),

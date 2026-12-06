@@ -4,6 +4,7 @@
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
 ## 2026-12-06
+- Changed the registration page from a stub to a real sign-up: it has a login field, calls POST users/add-user, shows a check-your-email message and handles a taken login or email (webui RegisterPage, userApi)
 - Added email confirmation for the New state: self-registration creates a New user and sends a one-time 24 h link (only its SHA-256 is stored), POST users/confirm-email activates the user, POST users/resend-confirmation resends at most once a minute, a New user gets 403 {code: email_not_confirmed} everywhere except sign-in, refresh-token, me/status and resend, and a user created by an Admin is Active at once (UserService CreateUser, ConfirmEmail, ResendConfirmation, EmailConfirmationService, AccountStateExtensions, UserState)
 - Added SMTP sending through MailKit configured by the Email section of appsettings; with an empty Email:Host the letter is written to the log instead (UserService EmailSenders, appsettings.json)
 - Added the EmailConfirmation migration with the token columns, which also sets every existing State = 0 user to Active with a verified email so nobody loses access (UserService Migrations)
