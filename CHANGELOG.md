@@ -3,7 +3,22 @@
 Один рядок на кожну тематичну зміну в коді, нові записи зверху в поточній даті.
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
+## 2026-12-06
+- Fixed the rating popup coming back on every page load: the shown and dismiss requests had no body and were refused with 415, so the show was never recorded; they now send an empty JSON object (webui personalizationApi)
+- Changed the item form color fields from a free color picker, which could not show recognized color names and sent an object instead of a color, to a list of the six recognized names; the recognize button now fills both colors and a new item defaults to black (webui ItemForm, CreateItemPage, itemColors.ts)
+- Fixed the color-clash penalty that never fired: filled the empty list of clashing color pairs with red and green, using the color names the recognition stores, and added tests of the rule on that configuration (OutfitNetworkService appsettings.json, ColorClashPenaltyRuleTests)
+
+## 2026-12-05
+- Fixed profile saving returning 404: the Gateway route /users/update-user now accepts POST, the method the service and the web client use, instead of PUT (Gateway ocelot.json)
+
 ## 2026-11-29
+- Added account states New, Active and Blocked as a UserState enum with a label dictionary mirrored on the frontend, and replaced the numeric State input in the Edit User form with a select that shows the text labels (UserService UserState, webui userState.ts, UserEditPage)
+- Added a blocked-user check on every request: UserService middleware and the Gateway (with a 30 s cache and a call to the new GET users/me/status) answer 403 {code: user_blocked} for a blocked user, sign-in and refresh-token refuse a blocked user, and the check lets requests through when UserService is unavailable (UserService AccountStateExtensions, GetMyStatus, SignIn, RefreshToken; Gateway AccountStateExtension)
+- Changed UpdateUser so an Admin can set only a defined state, cannot block themselves, and the state cache is reset at once (UserService UpdateUser)
+- Added the /blocked page and an interceptor that clears the tokens and opens it on any 403 with code user_blocked, also when the refresh request is the one refused (webui BlockedPage, httpClient, FeedbackPrompt)
+- Changed the UserService seeder to create the seed users in the Active state (UserService DatabaseSeeder)
+- Added tests of the user state values, the blocked-user middleware of both services, the state cache and the Gateway client of users/me/status (UserService.Tests, Gateway.Tests, Microservices.sln)
+- Added PLAN_09 with the state design, the decisions taken, the limits and the plan for the New state (Claude outputs PLAN_09_account_state.md)
 - Fixed stale batch counters: the batch list is now refreshed during and after photo uploads (throttled), so the existing polling starts while photos are in the queue (webui UploadTab, useRefreshBatches)
 - Added an "Оновити" button to the designer batches tab that re-reads the batch list immediately (webui BatchesTab, DesignerPage)
 - Changed the designer batch rules: nothing is selected by default (the newest-batch fallback is removed), the selector has a clear button to return to the empty value, "Створити партію" is available only with no batch selected and with photos waiting in the queue, and it creates the batch and uploads the queue into it in one step, so repeated clicks can no longer create duplicate batches (webui DesignerPage, BatchSelect, UploadTab)

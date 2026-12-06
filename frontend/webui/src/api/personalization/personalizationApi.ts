@@ -77,11 +77,16 @@ export const personalizationApi = {
     return res.status === 200 && res.data ? res.data : null;
   },
 
+  // Порожній JSON-об'єкт потрібен, бо без тіла й Content-Type сервіс відповідає 415 і показ не фіксується
   markShown: (promptId: string) =>
-    httpClient.post<PromptShownResponse>(`/personalization/prompt/${promptId}/shown`),
+    httpClient.post<PromptShownResponse>(`/personalization/prompt/${promptId}/shown`, {}, {
+      headers: { "Content-Type": "application/json" },
+    }),
 
   dismiss: (promptId: string) =>
-    httpClient.post(`/personalization/prompt/${promptId}/dismiss`),
+    httpClient.post(`/personalization/prompt/${promptId}/dismiss`, {}, {
+      headers: { "Content-Type": "application/json" },
+    }),
 
   answer: (promptId: string, request: AnswerPromptRequest) =>
     httpClient.post(`/personalization/prompt/${promptId}/answer`, request, {

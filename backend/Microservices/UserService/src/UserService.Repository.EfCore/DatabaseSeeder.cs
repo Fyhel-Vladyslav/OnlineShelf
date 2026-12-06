@@ -1,4 +1,5 @@
-﻿using UserService.src.UserService.Repository.EfCore.Entities;
+﻿using UserService.src.UserService.Common;
+using UserService.src.UserService.Repository.EfCore.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -61,6 +62,7 @@ public static class DatabaseSeeder
                 Id = seed.Id,
                 Login = seed.Login,
                 Email = seed.Email,
+                State = (int)UserState.Active,
                 PasswordHash = "",
                 DateCreated = SeedDate,
                 UpdatedAt = SeedDate

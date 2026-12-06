@@ -64,6 +64,9 @@ IHostEnvironment env)
             services.AddSingleton<JwtTokenService>();
             services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
+            // Перевірка стану облікового запису на кожному запиті (заблокований отримує 403 user_blocked)
+            services.AddAccountStateGuard();
+
 
             return services;
         }

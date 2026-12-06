@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Form, Input, Button, Space, message, Select, ColorPicker, Spin } from 'antd';
+import { Form, Input, Button, Space, message, Select, Spin } from 'antd';
+import { ITEM_COLOR_OPTIONS } from '@/pages/item/itemColors';
 import { useShelfs } from '@/hooks/shelfs/useShelfs';
 import { useAttributeValues } from '@/hooks/items/useAttributeValues';
 import ImageShow from '@/components/ImageShow/ImageShow';
@@ -106,6 +107,9 @@ export const ItemForm: React.FC<ItemFormProps> = ({ initialValues, loading, onSu
                 if (!attrs) { message.warning('Нічого не розпізнано'); return; }
                 setIsDirty(true);
                 form.setFieldsValue({ attributeMatterial: attrs.attributeMaterial, attributeType: attrs.attributeType });
+                // Кольори замінюємо лише розпізнаними: порожня відповідь не має стирати вибране вручну
+                if (attrs.attributeColorMain) form.setFieldValue('attributeColorMain', attrs.attributeColorMain);
+                if (attrs.attributeColorSecond) form.setFieldValue('attributeColorSecond', attrs.attributeColorSecond);
               } catch { message.error('Не вдалося розпізнати зображення'); }
             }}
           >
@@ -127,14 +131,14 @@ export const ItemForm: React.FC<ItemFormProps> = ({ initialValues, loading, onSu
 
       {/* Рядок 1 — Кольори */}
       <div className="attribute-row" style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', marginBottom: '25px' }}>
-        <div className="attribute-field" style={{ flex: '1 1 250px' }}>
+        <div className="attribute-field attribute-selector-field" style={{ flex: '1 1 250px' }}>
           <Form.Item name="attributeColorMain" label={<span style={{ fontSize: '16px', color: 'white' }}>Колір 1</span>} labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} style={{ marginBottom: 0 }}>
-            <ColorPicker showText className="color-picker-trigger" style={{ backgroundColor: '#333', border: 'none', color: 'white', width: 'auto' }}/>
+            <Select placeholder="Оберіть колір" options={ITEM_COLOR_OPTIONS} style={{ width: '100%', height: '40px' }} className="dark-select-attribute" bordered={false} />
           </Form.Item>
         </div>
-        <div className="attribute-field" style={{ flex: '1 1 250px' }}>
+        <div className="attribute-field attribute-selector-field" style={{ flex: '1 1 250px' }}>
           <Form.Item name="attributeColorSecond" label={<span style={{ fontSize: '16px', color: 'white' }}>Колір 2</span>} labelCol={{ span: 6 }} wrapperCol={{ span: 18 }} style={{ marginBottom: 0 }}>
-            <ColorPicker showText className="color-picker-trigger" style={{ backgroundColor: '#333', border: 'none', color: 'white', width: 'auto' }}/>
+            <Select placeholder="Оберіть колір" options={ITEM_COLOR_OPTIONS} style={{ width: '100%', height: '40px' }} className="dark-select-attribute" bordered={false} />
           </Form.Item>
         </div>
       </div>
@@ -195,8 +199,6 @@ export const ItemForm: React.FC<ItemFormProps> = ({ initialValues, loading, onSu
         .dark-select-attribute .ant-select-selector { height: 40px !important; }
         .dark-select .ant-select-selection-item, .dark-select-attribute .ant-select-selection-item { color: white !important; line-height: 38px !important; }
         .ant-select-arrow { color: rgba(255, 255, 255, 0.6) !important; font-size: 14px !important; }
-        .ant-color-picker-trigger { border: 1px solid rgba(255, 255, 255, 0.4) !important; border-radius: 6px !important; }
-        .ant-color-picker-trigger-text { color: white !important; font-size: 14px !important; }
       `}</style>
     </Form>
   );

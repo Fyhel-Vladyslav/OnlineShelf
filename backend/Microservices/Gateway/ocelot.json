@@ -59,7 +59,7 @@
     },
     {
       "UpstreamPathTemplate": "/users/update-user",
-      "UpstreamHttpMethod": [ "PUT" ],
+      "UpstreamHttpMethod": [ "POST" ],
       "DownstreamPathTemplate": "/users/update-user",
       "AuthenticationOptions": {
         "AuthenticationProviderKeys": [ "Bearer" ]

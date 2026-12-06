@@ -45,6 +45,8 @@ builder.Services.AddHttpClient();
 
 // JWT: the gateway rejects requests without a valid token before routing (see AuthenticationOptions in ocelot.json)
 builder.Services.AddGatewayJwtAuthentication(builder.Configuration);
+// Блокування користувача: Gateway питає UserService про стан власника токена (кеш на AccountState:CacheSeconds)
+builder.Services.AddGatewayAccountState(builder.Configuration);
 builder.Configuration.AddJsonFile("ocelot.json", optional: false, reloadOnChange: true);
 
 // --- 2. Register Ocelot Services ---
@@ -82,6 +84,8 @@ app.UseCors("CorsPolicy");
 
 app.UseAuthentication();
 app.UseAuthorization();
+// Заблокований користувач отримує 403 user_blocked ще до маршрутизації (лише для запитів із дійсним токеном)
+app.UseGatewayAccountState();
 
 await app.UseOcelot();
 

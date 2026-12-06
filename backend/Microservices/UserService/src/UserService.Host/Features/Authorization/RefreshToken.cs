@@ -12,6 +12,7 @@ using UserService.src.UserService.Repository.EfCore;
 using UserService.src.UserService.Repository.EfCore.Entities;
 using static FastEndpoints.Ep;
 using Serilog;
+using UserService.Extentions;
 
 namespace UserService.src.UserService.Host.Features.Authorization;
 
@@ -72,6 +73,14 @@ internal sealed class UserRefreshTokenEndpoint(
             return; // раніше після 401 видавалася нова пара токенів і за протермінованим refresh-токеном
         }
         
+        // Заблокованому нову пару токенів не видаємо: так блокування діє й після закінчення старого access-токена
+        if (user.State.IsBlocked())
+        {
+            Log.Information("Blocked user {UserId} tried to refresh the token", user.Id);
+            await BlockedResponse.WriteAsync(HttpContext, ct);
+            return;
+        }
+
         var accessTokenLifeTime = TimeSpan.FromHours(1);
         var accessToken = jwt.CreateToken(user.Id, user.Roles, accessTokenLifeTime);
         var newRefreshAccessToken = Convert.ToBase64String(Guid.NewGuid().ToByteArray());

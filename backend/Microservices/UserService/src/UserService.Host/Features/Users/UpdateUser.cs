@@ -33,7 +33,8 @@ internal sealed class UpdateUserCommandValidator : AbstractValidator<UpdateUserC
 }
 public class UpdateUserCommandHandler(
     IUserRepository repos,
-    IRoleResolver roleResolver
+    IRoleResolver roleResolver,
+    IUserStateReader userStates
     ) : Endpoint<UpdateUserCommand, UserDto>
 {
 
@@ -76,10 +77,31 @@ public class UpdateUserCommandHandler(
         //}
 
         var isAdmin = User.IsAdmin();
+
+        if (isAdmin)
+        {
+            // Стан має бути одним зі значень UserState, а адміністратор не може заблокувати сам себе й втратити доступ
+            if (!request.newUser.State.IsDefined())
+            {
+                Log.Warning("Admin {Caller} sent an unknown user state {State}", User.GetUserId(), request.newUser.State);
+                await Send.ErrorsAsync(400, cancellation: ct);
+                return;
+            }
+
+            if (user.Id == User.GetUserId() && request.newUser.State.IsBlocked())
+            {
+                Log.Warning("Admin {Caller} tried to block themselves", user.Id);
+                await Send.ErrorsAsync(400, cancellation: ct);
+                return;
+            }
+        }
+
         SetUserFromDTO(user, request.newUser, isAdmin);
 
         Log.Debug("Updating user data without roles: {UserId}", user.Id);
         await repos.UpdateUserAsync(user);
+        // Новий стан має подіяти одразу, а не після закінчення кешу
+        userStates.Invalidate(user.Id);
         Log.Debug("User data without roles succesfully updated");
 
         // Ролі, стан і підтвердження пошти міняє лише адміністратор: інакше користувач підвищив би себе сам

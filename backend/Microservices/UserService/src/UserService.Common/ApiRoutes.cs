@@ -13,6 +13,9 @@ public class ApiRoutes
 
     public const string GetRoles = $"{Users}/get-roles";
 
+    /// <summary>Стан облікового запису поточного користувача (за токеном). Її питає Gateway, щоб перевіряти блокування.</summary>
+    public const string MyStatus = $"{Users}/me/status";
+
     public const string SignIn = $"{Users}/sign-in";
     public const string RefreshToken = $"{Users}/refresh-token";
     public const string VerifyPassword = $"{Users}/verify-user-password";

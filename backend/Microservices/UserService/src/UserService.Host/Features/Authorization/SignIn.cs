@@ -78,6 +78,14 @@ internal sealed class UserSignInEndpoint(
             return; // без return нижче видавалися токени й зберігався refresh-токен навіть при хибному паролі
         }
 
+        // Стан перевіряємо лише після правильного пароля: інакше будь-хто міг би дізнатися, що логін заблоковано
+        if (user.State.IsBlocked())
+        {
+            Log.Information("Blocked user {UserId} tried to sign in", user.Id);
+            await BlockedResponse.WriteAsync(HttpContext, ct);
+            return;
+        }
+
         // TODO delete
         if (verifyResult == PasswordVerificationResult.SuccessRehashNeeded)
         {

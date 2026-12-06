@@ -16,7 +16,7 @@ import styles from './FeedbackPrompt.module.css';
 const { Text, Paragraph } = Typography;
 
 // Сторінки без входу: поп-ап там не показуємо і prompt не запитуємо
-const PUBLIC_PATHS = ['/login', '/register'];
+const PUBLIC_PATHS = ['/login', '/register', '/blocked'];
 
 /**
  * Поп-ап «Як вам образ, який ви обрали?»: зʼявляється при відкритті застосунку, якщо сервер має prompt

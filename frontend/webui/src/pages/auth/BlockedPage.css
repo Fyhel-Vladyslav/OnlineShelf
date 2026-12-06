@@ -1,0 +1,52 @@
+/* Сторінка заблокованого користувача: та сама темна картка, що й на вході */
+.blocked-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(100vh - var(--header-h));
+  padding: var(--page-pad);
+  background:
+    radial-gradient(900px 420px at 50% -10%, rgba(255, 93, 93, 0.12), transparent 70%),
+    var(--bg);
+}
+
+.blocked-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 2rem;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.blocked-icon {
+  display: inline-flex;
+  margin-bottom: 0.75rem;
+  font-size: 44px;
+  color: var(--danger);
+}
+
+.blocked-card h2 {
+  margin: 0 0 0.75rem;
+  color: var(--text);
+}
+
+.blocked-card p {
+  margin: 0 0 1.5rem;
+  color: var(--text-muted);
+}
+
+.blocked-link {
+  display: inline-block;
+  padding: 10px 20px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--accent-strong);
+}
+
+.blocked-link:hover {
+  color: #fff;
+  background: var(--accent);
+}

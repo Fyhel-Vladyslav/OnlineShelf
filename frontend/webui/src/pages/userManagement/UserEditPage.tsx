@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Form, Input, Button, Select, InputNumber, Space, message } from 'antd';
+import { Form, Input, Button, Select, Space, message } from 'antd';
 import { useParams, useNavigate } from 'react-router-dom';
 import './UserEditPage.css';
 import './UserManagementPage.css';
 import { useUser } from '@/hooks/users/useUser';
 import { useRolesList } from '@/hooks/roles/useRolesList';
 import type { UserDto } from '@/api/users/userApi';
+import { userStateOptions } from '@/api/users/userState';
 
 import isEqual from 'lodash/isEqual';
 import { useUpdateUser } from '@/hooks/users/useUpdateUser ';
@@ -129,7 +130,8 @@ const UserEditPage: React.FC = () => {
           label="Стан"
           rules={[{ required: true, message: 'Введіть стан!' }]}
         >
-          <InputNumber min={0} max={10} />
+          {/* Значення в БД число, а на екрані текст зі словника userState.ts */}
+          <Select options={userStateOptions} placeholder="Оберіть стан" />
         </Form.Item>
 
         <Form.Item

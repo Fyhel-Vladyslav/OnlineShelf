@@ -30,6 +30,8 @@ namespace UserService.Extentions.DependencyInjection
             //app.UseCors("FrontendPolicy");
 
             app.UseAuthentication();
+            // Одразу після автентифікації й до авторизації: заблокований не повинен дістатися ні до ендпоінтів, ні до перевірки ролей
+            app.UseAccountStateGuard();
             app.UseAuthorization();
             
             // Раніше тут був Configurator, що робив AllowAnonymous усім ендпоінтам одразу. Його прибрано: доступ

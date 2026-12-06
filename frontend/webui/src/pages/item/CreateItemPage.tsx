@@ -282,6 +282,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCreateItem } from '@/hooks/items/useCreateItem';
 import { ItemForm } from '@/pages/item/ItemForm';
+import { DEFAULT_ITEM_COLOR } from '@/pages/item/itemColors';
 import { useNotification } from '@/notification/useNotification';
 import { getErrorMessage } from '@/utils/errorMessage';
 import { message } from 'antd';
@@ -296,8 +297,8 @@ const CreateItemPage: React.FC = () => {
 
   // Дефолтні стартові значення для форми створення речі (як на фото)
   const defaultValues = {
-    attributeColorMain: "#000000",
-    attributeColorSecond: "#000000",
+    attributeColorMain: DEFAULT_ITEM_COLOR,
+    attributeColorSecond: DEFAULT_ITEM_COLOR,
     attributeType: '-',
     attributeMatterial: '-',
     attributeSeason: '-',

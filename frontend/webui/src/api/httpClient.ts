@@ -1,6 +1,7 @@
 import axios, { AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
 import { authService } from "@/hooks/jwtauth/AuthService";
 import type { TokenResponse } from "@/api/users/userApi"; // Імпортуємо новий тип відповіді
+import { USER_BLOCKED_CODE } from "@/api/users/userState";
 
 // Створення базового екземпляра Axios з налаштуваннями
 export const httpClient = axios.create({
@@ -64,6 +65,13 @@ httpClient.interceptors.response.use(
   async (error: AxiosError) => {
     // Кастимо конфіг запиту і додаємо кастомне поле _retry, щоб мітити запити, які вже пробували повторити
     const originalRequest = error.config as AxiosRequestConfig & { _retry?: boolean };
+
+    // Заблокований користувач: це 403 з кодом user_blocked (на вході, при оновленні токена чи будь-якому запиті).
+    // Токени більше нічого не дають, тому чистимо їх і показуємо сторінку блокування, а не звичайну помилку.
+    if (isBlockedResponse(error)) {
+      handleBlocked();
+      return Promise.reject(error);
+    }
 
     // Якщо помилка НЕ пов'язана з авторизацією (не 401) АБО цей запит вже є повторною спробою після рефрешу,
     // то ми нічого не робимо і просто повертаємо помилку в блок catch компонента/сервісу.
@@ -140,8 +148,11 @@ console.log("Sending refresh token");
       // Якщо під час оновлення токена сталася помилка (наприклад, Refresh Token протух на сервері):
       processQueue(refreshError, null); // Ламаємо всі запити, що чекали в черзі
       console.log("no tokens");
-      
-      handleLogout();                   // Викидаємо користувача на сторінку логіну
+
+      // Якщо рефреш відхилено через блокування, сторінку блокування вже показано: на логін не відправляємо
+      if (!isBlockedResponse(refreshError)) {
+        handleLogout();                 // Викидаємо користувача на сторінку логіну
+      }
       return Promise.reject(refreshError);
     } finally {
       // Гарантовано знімаємо прапорець блокування, незалежно від результату рефрешу
@@ -163,4 +174,21 @@ function handleLogout() {
   
   // Перенаправляємо на сторінку логіну, передаючи попередній шлях як параметр редиректу
   window.location.href = `/login?redirectTo=${encodeURIComponent(currentPath)}`;
+}
+
+/** Чи це відповідь 403 для заблокованого користувача (код user_blocked), а не звичайна відсутність прав. */
+function isBlockedResponse(error: unknown): boolean {
+  const response = (error as AxiosError<{ code?: string }> | undefined)?.response;
+  return response?.status === 403 && response.data?.code === USER_BLOCKED_CODE;
+}
+
+/**
+ * Заблокованому користувачу токени непотрібні: прибираємо їх і відкриваємо сторінку /blocked.
+ * Окрема сторінка, а не сповіщення, бо заблокований не може робити жодних дій, а сповіщення зникло б разом із наступним запитом.
+ */
+function handleBlocked() {
+  authService.clearTokens();
+  if (window.location.pathname !== "/blocked") {
+    window.location.href = "/blocked";
+  }
 }
