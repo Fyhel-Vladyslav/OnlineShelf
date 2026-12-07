@@ -110,6 +110,21 @@ public class OutfitOfferOrchestratorTests
     }
 
     [Fact]
+    public async Task Generate_PreloadedWardrobe_IsUsedInsteadOfTheProvider()
+    {
+        var orchestrator = Create(new FakeWardrobe(), new FakeWeather(null)); // провайдер порожній
+
+        var result = await orchestrator.GenerateAsync(new GenerateOfferCommand
+        {
+            UserId = Guid.NewGuid(),
+            PreloadedWardrobe = [Tee, Pants, Sneakers],
+        });
+
+        Assert.True(result.IsSuccess);
+        Assert.NotEmpty(result.Outfits);
+    }
+
+    [Fact]
     public async Task Generate_SeasonPhaseOverride_WinsOverTheDate()
     {
         var winterCoat = Item("coat", Types.Coat, season: 2);

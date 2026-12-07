@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OutfitOfferService.Extentions;
@@ -9,12 +11,6 @@ namespace OutfitOfferService.Tests;
 
 public class PurchaseCheckAccessTests
 {
-    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = now;
-        public override DateTimeOffset GetUtcNow() => Now;
-    }
-
     private static async Task<bool> IsAllowed(params string[] roles)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -45,20 +41,21 @@ public class PurchaseCheckAccessTests
     [Fact]
     public async Task PremiumPolicy_RejectsRolelessToken() => Assert.False(await IsAllowed());
 
-    [Fact]
-    public void Throttle_BlocksAfterLimit_AndResetsAfterWindow()
+    private static HttpContext ContextOf(Guid userId) => new DefaultHttpContext
     {
-        var time = new FixedTime(new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero));
-        var throttle = new PurchaseCheckThrottle(
-            time, Microsoft.Extensions.Options.Options.Create(new PurchaseCheckOptions { ThrottlePerMinute = 2 }));
+        User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
+    };
+
+    [Fact]
+    public void RateLimit_BlocksAfterLimit_PerUserFromToken()
+    {
+        var options = new PurchaseCheckOptions { ThrottlePerMinute = 2 };
+        using var limiter = PartitionedRateLimiter.Create<HttpContext, string>(c => PurchaseCheckRateLimit.Partition(c, options));
         var user = Guid.NewGuid();
 
-        Assert.True(throttle.TryAcquire(user));
-        Assert.True(throttle.TryAcquire(user));
-        Assert.False(throttle.TryAcquire(user));
-        Assert.True(throttle.TryAcquire(Guid.NewGuid())); // інший користувач не страждає
-
-        time.Now = time.Now.AddSeconds(61);
-        Assert.True(throttle.TryAcquire(user));
+        Assert.True(limiter.AttemptAcquire(ContextOf(user)).IsAcquired);
+        Assert.True(limiter.AttemptAcquire(ContextOf(user)).IsAcquired);
+        Assert.False(limiter.AttemptAcquire(ContextOf(user)).IsAcquired);
+        Assert.True(limiter.AttemptAcquire(ContextOf(Guid.NewGuid())).IsAcquired); // інший користувач не страждає
     }
 }

@@ -28,6 +28,8 @@ namespace OutfitOfferService.Extentions
 
             app.UseAuthentication();
             app.UseAuthorization();
+            // Після автентифікації: ліміт перевірки покупки рахується за userId з токена
+            app.UseRateLimiter();
             app.MapControllers();
             app.UseFastEndpoints();
 

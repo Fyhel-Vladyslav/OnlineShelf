@@ -21,8 +21,13 @@ public class PurchaseCheckServiceTests
 
     private sealed class FakeWardrobe(params WardrobeItem[] items) : IWardrobeProvider
     {
-        public Task<IReadOnlyList<WardrobeItem>> GetWardrobeAsync(Guid userId, bool onlyFavorite, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<WardrobeItem>>(items.ToList());
+        public int Calls { get; private set; }
+
+        public Task<IReadOnlyList<WardrobeItem>> GetWardrobeAsync(Guid userId, bool onlyFavorite, CancellationToken ct = default)
+        {
+            Calls++;
+            return Task.FromResult<IReadOnlyList<WardrobeItem>>(items.ToList());
+        }
     }
 
     private sealed class FakeWeather : IWeatherService
@@ -67,12 +72,12 @@ public class PurchaseCheckServiceTests
     private static ClothingPhotoAnalysis Analysis(int type = Types.Shirt, bool success = true, int season = 0) => new(
         success, success ? null : "no clothing", type, season, 0, 0, "#112233", string.Empty, 0.7f, [0.1f, 0.2f], Model);
 
-    private sealed record Fixture(PurchaseCheckService Service, FakeAnalyzer Analyzer, Guid CandidateId);
+    private sealed record Fixture(PurchaseCheckService Service, FakeAnalyzer Analyzer, Guid CandidateId, FakeWardrobe Wardrobe);
 
     private static Fixture Create(ClothingPhotoAnalysis analysis, params WardrobeItem[] wardrobe)
     {
         var generation = Wrap(Options());
-        var candidateId = new Guid(Convert.FromHexString(CandidateAnalysisCache.HashOf(Photo)).AsSpan(0, 16));
+        var candidateId = CandidateAnalysisCache.IdOf(Photo);
         var wardrobeProvider = new FakeWardrobe(wardrobe);
 
         var orchestrator = new OutfitOfferOrchestrator(
@@ -96,7 +101,7 @@ public class PurchaseCheckServiceTests
 
         var service = new PurchaseCheckService(
             cache, wardrobeProvider, new SlotResolver(generation), orchestrator, catalog, purchaseOptions, gapOptions, generation);
-        return new Fixture(service, analyzer, candidateId);
+        return new Fixture(service, analyzer, candidateId, wardrobeProvider);
     }
 
     private static readonly Guid User = Guid.NewGuid();
@@ -136,7 +141,7 @@ public class PurchaseCheckServiceTests
     {
         // Кандидат гірший (0.1 проти 0.5): образ з ним є в списку, але стоїть після наявного
         var generation = Wrap(Options());
-        var candidateId = new Guid(Convert.FromHexString(CandidateAnalysisCache.HashOf(Photo)).AsSpan(0, 16));
+        var candidateId = CandidateAnalysisCache.IdOf(Photo);
         var wardrobe = new FakeWardrobe(Tee, Pants, Sneakers);
         var orchestrator = new OutfitOfferOrchestrator(
             wardrobe, new FakeWeather(), Filter(),
@@ -270,6 +275,29 @@ public class PurchaseCheckServiceTests
 
         Assert.Empty(result.Duplicates);
         Assert.Contains(result.Warnings, w => w.Contains("different embedding model"));
+    }
+
+    [Fact]
+    public async Task Check_CandidateFillsMissingSlot_DoesNotWarnAboutBaselineGap()
+    {
+        // Без кандидата образів немає (немає низу), з ним є: попередження baseline-прогону було б оманливим
+        var f = Create(Analysis(Types.Pants), Tee, Sneakers);
+
+        var result = await f.Service.CheckAsync(Command(), default);
+
+        Assert.Equal(PurchaseCheckStatus.Ok, result.Status);
+        Assert.NotEmpty(result.Outfits);
+        Assert.DoesNotContain(result.Warnings, w => w.StartsWith("No outfit could be composed"));
+    }
+
+    [Fact]
+    public async Task Check_LoadsTheWardrobeOnce_ForBothGenerations()
+    {
+        var f = Create(Analysis(), Tee, Pants, Sneakers);
+
+        await f.Service.CheckAsync(Command(), default);
+
+        Assert.Equal(1, f.Wardrobe.Calls);
     }
 
     [Fact]

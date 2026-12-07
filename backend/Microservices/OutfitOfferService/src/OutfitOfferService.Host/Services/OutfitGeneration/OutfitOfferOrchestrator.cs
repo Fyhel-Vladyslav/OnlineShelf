@@ -16,6 +16,12 @@ public sealed record GenerateOfferCommand
     public bool OnlyFavorite { get; init; }
     public int? TopN { get; init; }
 
+    /// <summary>
+    /// Гардероб, який викликач уже завантажив: оркестратор не звертається до ShelfsService вдруге. OnlyFavorite тоді
+    /// ігнорується, фільтр за улюбленими має зробити викликач.
+    /// </summary>
+    public IReadOnlyList<WardrobeItem>? PreloadedWardrobe { get; init; }
+
     /// <summary>Додаткові речі поза гардеробом (віртуальний кандидат перевірки покупки): йдуть у пул разом із гардеробом.</summary>
     public IReadOnlyCollection<WardrobeItem> ExtraItems { get; init; } = [];
 
@@ -62,7 +68,9 @@ public sealed class OutfitOfferOrchestrator(
         var warnings = new List<string>();
 
         var weatherTask = GetWeatherAsync(command, warnings, cancellationToken);
-        var wardrobeTask = wardrobeProvider.GetWardrobeAsync(command.UserId, command.OnlyFavorite, cancellationToken);
+        var wardrobeTask = command.PreloadedWardrobe is { } preloaded
+            ? Task.FromResult(preloaded)
+            : wardrobeProvider.GetWardrobeAsync(command.UserId, command.OnlyFavorite, cancellationToken);
         // Профіль не залежить від гардероба й погоди: просимо його паралельно, щоб дедлайн не додавав затримки
         var profileTask = GetProfileAsync(command.UserId, cancellationToken);
         await Task.WhenAll(weatherTask, wardrobeTask, profileTask);

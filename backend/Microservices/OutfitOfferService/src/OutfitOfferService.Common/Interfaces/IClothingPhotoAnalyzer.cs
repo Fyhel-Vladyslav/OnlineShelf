@@ -12,13 +12,19 @@ public sealed record ClothingPhotoAnalysis(
     string ColorSecond,
     float Confidence,
     float[] Embedding,
-    string EmbeddingModel);
+    string EmbeddingModel)
+{
+    /// <summary>Відмова Parse: фото не розібрано, решта полів порожня.</summary>
+    public static ClothingPhotoAnalysis Failure(string? error) =>
+        new(false, string.IsNullOrEmpty(error) ? "Parse could not analyze the photo." : error,
+            0, 0, 0, 0, string.Empty, string.Empty, 0, [], string.Empty);
+}
 
 /// <summary>Розбір фото однієї речі: ParseImageService.AnalyzeClothing ∥ EmbedClothing.</summary>
 public interface IClothingPhotoAnalyzer
 {
     /// <summary>
-    /// RpcException(Unavailable, DeadlineExceeded) означає тимчасову несправність і прокидається далі.
+    /// Будь-яка RpcException (Unavailable, DeadlineExceeded тощо) прокидається далі: ендпоінт відповідає 503.
     /// Відмову Parse (success = false) повертаємо як результат із Success = false.
     /// </summary>
     Task<ClothingPhotoAnalysis> AnalyzeAsync(byte[] imageBytes, CancellationToken ct);

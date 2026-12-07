@@ -17,6 +17,7 @@ import './App.css';
 import { NotificationRoot } from './notification/NotificationRoot';
 import ShelfsPage from './pages/shelfs/ShelfsPage';
 import { ProtectedRoute } from './components/ProtectedRoute/ProtectedRoute';
+import { PREMIUM_ACCESS_ROLES } from './hooks/jwtauth/getUserRoles';
 import OutfitOfferPage from './pages/outfits/OutfitOfferPage';
 import DesignerPage from './pages/designer/DesignerPage';
 import PurchaseCheckPage from './pages/purchase/PurchaseCheckPage';
@@ -81,7 +82,7 @@ function App() {
             <Route element={<ProtectedRoute />}> 
               <Route path="/outfits" element={<OutfitOfferPage />} />
             </Route>
-            <Route element={<ProtectedRoute roles={['PremiumUser', 'Admin']} />}>
+            <Route element={<ProtectedRoute roles={PREMIUM_ACCESS_ROLES} />}>
               <Route path="/purchase-check" element={<PurchaseCheckPage />} />
             </Route>
             <Route element={<ProtectedRoute roles={['Designer', 'Admin']} />}>

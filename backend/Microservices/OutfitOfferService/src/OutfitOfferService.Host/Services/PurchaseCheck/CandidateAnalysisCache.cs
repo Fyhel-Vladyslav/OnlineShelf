@@ -15,18 +15,19 @@ public sealed class CandidateAnalysisCache(
     IClothingPhotoAnalyzer analyzer,
     IOptions<PurchaseCheckOptions> options)
 {
-    public sealed record Entry(string Hash, ClothingPhotoAnalysis Analysis, bool FromCache);
+    public sealed record Entry(Guid CandidateId, ClothingPhotoAnalysis Analysis);
 
-    public static string HashOf(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
+    /// <summary>Id кандидата: перші 16 байтів SHA-256 фото, тож той самий знімок завжди дає той самий id (стабільний ключ образу).</summary>
+    public static Guid IdOf(byte[] bytes) => new(SHA256.HashData(bytes).AsSpan(0, 16));
 
     public async Task<Entry> GetOrAnalyzeAsync(Guid userId, byte[] bytes, CancellationToken ct)
     {
-        var hash = HashOf(bytes);
-        var key = $"purchase-check:{userId:N}:{hash}";
+        var candidateId = IdOf(bytes);
+        var key = $"purchase-check:{userId:N}:{candidateId:N}";
 
         if (cache.TryGetValue(key, out ClothingPhotoAnalysis? cached) && cached is not null)
         {
-            return new Entry(hash, cached, true);
+            return new Entry(candidateId, cached);
         }
 
         var analysis = await analyzer.AnalyzeAsync(bytes, ct);
@@ -36,6 +37,6 @@ public sealed class CandidateAnalysisCache(
             cache.Set(key, analysis, TimeSpan.FromMinutes(options.Value.CacheMinutes));
         }
 
-        return new Entry(hash, analysis, false);
+        return new Entry(candidateId, analysis);
     }
 }

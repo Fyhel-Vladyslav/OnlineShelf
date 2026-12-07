@@ -20,11 +20,20 @@ public sealed class PurchaseCheckOptions
     /// <summary>Скільки схожих речей повертати.</summary>
     public int MaxDuplicates { get; set; } = 3;
 
+    /// <summary>Скільки образів-еталонів, що їх закрив би кандидат, повертати.</summary>
+    public int MaxClosedGaps { get; set; } = 3;
+
+    /// <summary>
+    /// Дедлайн gRPC-викликів розбору фото (AnalyzeClothing, EmbedClothing). Окремий від ReferenceProcessing, бо це синхронний
+    /// запит користувача: має вкластися в таймаут шлюзу, а холодний старт Parse (завантаження ваг) займає до пів хвилини.
+    /// </summary>
+    public double AnalyzeDeadlineSeconds { get; set; } = 45;
+
     public long MaxPhotoBytes { get; set; } = 10 * 1024 * 1024;
 
     /// <summary>Скільки тримати в пам'яті результат розбору фото (за хешем), щоб зміна типу не викликала Parse вдруге.</summary>
     public int CacheMinutes { get; set; } = 10;
 
-    /// <summary>Запитів на хвилину на користувача: один запит це два проходи Parse і дві генерації.</summary>
+    /// <summary>Запитів на хвилину на користувача (див. <see cref="PurchaseCheckRateLimit"/>): один запит це два проходи Parse і дві генерації.</summary>
     public int ThrottlePerMinute { get; set; } = 10;
 }

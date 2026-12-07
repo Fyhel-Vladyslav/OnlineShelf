@@ -3,6 +3,18 @@
 Один рядок на кожну тематичну зміну в коді, нові записи зверху в поточній даті.
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
+## 2026-12-07
+- Fixed the first-slot limit of the beam search dropping the virtual purchase candidate in wardrobes with more than MaxFirstSlotCandidates tops (OutfitOfferService BeamSearchOutfitGenerator)
+- Fixed purchase-check warnings: they come only from the with-candidate generation, so "No outfit could be composed" no longer shows when the candidate fills the gap (PurchaseCheckService)
+- Changed purchase-check to load the wardrobe once and pass it to both generations via GenerateOfferCommand.PreloadedWardrobe (PurchaseCheckService, OutfitOfferOrchestrator)
+- Changed the photo analysis deadline to its own PurchaseCheck:AnalyzeDeadlineSeconds (45 s) instead of ReferenceProcessing, and added PurchaseCheck:MaxClosedGaps (GrpcClothingPhotoAnalyzer, PurchaseCheckOptions, appsettings.json)
+- Changed the purchase-check request limit from the hand-written PurchaseCheckThrottle to the built-in ASP.NET Core rate limiter per userId with a 429 and Retry-After; the limit is applied before the photo is read (PurchaseCheckRateLimit, PurchaseCheckEndpoint, InfrastructureExtention, WebApplicationExtensions)
+- Changed purchase-check excludeItemIds (calibration only) to be Admin-only and read the photo into one buffer (PurchaseCheckEndpoint)
+- Changed the candidate id to CandidateAnalysisCache.IdOf, removed the unused Entry.FromCache and added ClothingPhotoAnalysis.Failure (CandidateAnalysisCache, PurchaseCheckService, IClothingPhotoAnalyzer, GrpcClothingPhotoAnalyzer)
+- Changed the outfit wizard so the last choice step has one "Далі" button that opens Чого бракує, or generates straight away when the prefetched suggestions are empty, instead of a self-skipping step (webui OutfitOfferPage, GapSuggestions)
+- Added the useTypeOptions hook and the hasPremiumAccess/PREMIUM_ACCESS_ROLES helpers instead of three copies each, and moved PurchaseHint out of the API module with a typed slot (webui useTypeOptions, getUserRoles, GapSuggestions, PurchaseCheckPage, ReviewTab, Header, App, purchaseHint)
+- Changed the gap suggestions to say "Докупити: <slot>, <type>, <colour>" and added a "Перевірити покупку" button for PremiumUser and Admin that opens /purchase-check with a hint about the missing item; the page shows the hint and warns when the recognised slot differs (webui GapSuggestions, PurchaseCheckPage, purchaseHint)
+
 ## 2026-12-06
 - Added the /purchase-check page "Чи купувати?" for PremiumUser and Admin: photo upload with client-side resize to 1600 px, detected type with a correction select that re-runs the check from the server cache, facts only (outfits that enter the top, similar wardrobe items, completed reference outfits) and a text for every status and for 403/429 (webui PurchaseCheckPage, CandidateUpload, PurchaseFacts, resizeImage, purchaseCheckApi, usePurchaseCheck)
 - Added the route /purchase-check under ProtectedRoute for PremiumUser and Admin and the menu item "Чи купувати?" with the same role check (webui App, Header)

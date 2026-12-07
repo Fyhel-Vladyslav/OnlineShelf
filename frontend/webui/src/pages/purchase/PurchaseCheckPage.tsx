@@ -1,13 +1,16 @@
 import { useEffect, useState, type FC } from "react";
 import { Alert, Button, ConfigProvider, Select, Space, Spin, Tag, Typography } from "antd";
+import { useLocation } from "react-router-dom";
+import { slotLabels } from "@/api/offers/offersApi";
 import type { PurchaseCheckResponse, PurchaseCheckStatus } from "@/api/offers/purchaseCheckApi";
-import { useAttributeValues } from "@/hooks/items/useAttributeValues";
+import { useTypeOptions } from "@/hooks/items/useTypeOptions";
 import { getPurchaseCheckErrorMessage, usePurchaseCheck } from "@/hooks/offers/usePurchaseCheck";
 import styles from "@/pages/outfits/OutfitOfferPage.module.css";
 import { pageTheme } from "@/pages/outfits/outfitTheme";
 import LightSurface from "@/pages/outfits/components/LightSurface";
 import CandidateUpload from "./components/CandidateUpload";
 import PurchaseFacts from "./components/PurchaseFacts";
+import type { PurchaseHint } from "./purchaseHint";
 import type { ResizedImage } from "./resizeImage";
 
 const { Title, Text } = Typography;
@@ -37,11 +40,10 @@ type Photo = ResizedImage & { previewUrl: string };
 const PurchaseCheckPage: FC = () => {
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [typeOverride, setTypeOverride] = useState<number>();
+  // Підказка з порад «Докупити» (FR-5): що саме шукає користувач
+  const hint = (useLocation().state as { hint?: PurchaseHint } | null)?.hint;
   const check = usePurchaseCheck();
-  const { data: attributes } = useAttributeValues();
-
-  const typeOptions = attributes?.find((a) => a.typeName === "Type")?.options ?? [];
-  const typeLabel = (key: number) => typeOptions.find((o) => o.key === key)?.value ?? `тип ${key}`;
+  const { typeOptions, typeLabel } = useTypeOptions();
 
   // Прев'ю живе в object URL: звільняємо його, коли фото змінюється чи сторінка закривається
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.previewUrl); }, [photo]);
@@ -69,6 +71,7 @@ const PurchaseCheckPage: FC = () => {
   };
 
   const result: PurchaseCheckResponse | undefined = check.data;
+  const slotMismatch = hint != null && result?.detected != null && result.detected.slot !== hint.slot;
   const detectedType = typeOverride ?? result?.detected?.attributeType;
   const showTypeSelect = !!photo && (result != null || typeOverride != null);
 
@@ -82,6 +85,23 @@ const PurchaseCheckPage: FC = () => {
         </Text>
 
         <Space direction="vertical" size={16} style={{ width: "100%", marginTop: 16 }}>
+          {hint && (
+            <Alert
+              type="info"
+              showIcon
+              message={`Ви шукаєте: ${slotLabels[hint.slot] ?? hint.slot}, ${typeLabel(hint.attributeType)}${hint.colorMain ? `, ${hint.colorMain}` : ''}`}
+              description="Завантажте фото такої речі, щоб побачити, як вона впишеться у ваш гардероб."
+            />
+          )}
+
+          {slotMismatch && hint && (
+            <Alert
+              type="warning"
+              showIcon
+              message={`Розпізнана річ належить до іншого слота, ніж пропонував підбір (${slotLabels[hint.slot] ?? hint.slot}). Перевірте тип нижче.`}
+            />
+          )}
+
           {!photo && <CandidateUpload disabled={check.isPending} onReady={handleNewPhoto} />}
 
           {photo && (

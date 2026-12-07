@@ -82,7 +82,7 @@ public sealed class PurchaseCheckService(
 
         var entry = analysisTask.Result;
         var analysis = entry.Analysis;
-        var candidateId = new Guid(Convert.FromHexString(entry.Hash).AsSpan(0, 16));
+        var candidateId = entry.CandidateId;
 
         if (!analysis.Success)
         {
@@ -117,7 +117,8 @@ public sealed class PurchaseCheckService(
         }
 
         var excluded = command.ExcludeItemIds.ToHashSet();
-        var wardrobe = wardrobeTask.Result.Where(i => !excluded.Contains(i.Id)).ToList();
+        var loadedWardrobe = wardrobeTask.Result;
+        var wardrobe = loadedWardrobe.Where(i => !excluded.Contains(i.Id)).ToList();
 
         var partnerSlots = OutfitSlots
             .Where(s => s != slot && wardrobe.Any(i => slotResolver.Resolve(i.AttributeType) == s))
@@ -135,12 +136,16 @@ public sealed class PurchaseCheckService(
         var season = analysis.AttributeSeason is >= 1 and <= SeasonCalculator.PhaseCount ? analysis.AttributeSeason : (int?)null;
 
         // Послідовно, а не паралельно: scoped-контекст персоналізації один на запит, і друга генерація зняла б профіль першої
-        var baseline = await GenerateAsync(command.UserId, topK, season, excluded, [], ct);
-        var withCandidate = await GenerateAsync(command.UserId, topK, season, excluded, [candidate], ct);
-        warnings.AddRange(baseline.Warnings.Concat(withCandidate.Warnings)
+        var baseline = await GenerateAsync(command.UserId, topK, season, excluded, loadedWardrobe, [], ct);
+        var withCandidate = await GenerateAsync(command.UserId, topK, season, excluded, loadedWardrobe, [candidate], ct);
+
+        // Попередження лише з прогону з кандидатом: у baseline гардероб неповний саме тим, що додає кандидат, тож
+        // «No outfit could be composed» чи «No suitable shoes» там оманливі, коли кандидат закриває цю прогалину.
+        // Baseline не має Errors: вони можливі лише через Include, якого перевірка покупки не передає.
+        warnings.AddRange(withCandidate.Warnings
             .Where(w => !w.StartsWith("No coordinates provided", StringComparison.Ordinal))
             .Distinct());
-        warnings.AddRange(baseline.Errors.Concat(withCandidate.Errors).Distinct());
+        warnings.AddRange(withCandidate.Errors.Distinct());
 
         var merged = MergeRanked(baseline.Outfits, withCandidate.Outfits);
         var withCandidateOutfits = merged
@@ -167,13 +172,14 @@ public sealed class PurchaseCheckService(
     }
 
     private Task<OfferResult> GenerateAsync(
-        Guid userId, int topN, int? season, IReadOnlyCollection<Guid> excluded, IReadOnlyCollection<WardrobeItem> extra,
-        CancellationToken ct) =>
+        Guid userId, int topN, int? season, IReadOnlyCollection<Guid> excluded, IReadOnlyList<WardrobeItem> wardrobe,
+        IReadOnlyCollection<WardrobeItem> extra, CancellationToken ct) =>
         orchestrator.GenerateAsync(new GenerateOfferCommand
         {
             UserId = userId,
             TopN = topN,
             ExcludeItemIds = excluded,
+            PreloadedWardrobe = wardrobe,
             ExtraItems = extra,
             SeasonPhaseOverride = season,
         }, ct);
@@ -233,7 +239,7 @@ public sealed class PurchaseCheckService(
             }
         }
 
-        return gaps.OrderByDescending(g => g.Similarity).Take(options.Value.MaxOutfits).ToList();
+        return gaps.OrderByDescending(g => g.Similarity).Take(options.Value.MaxClosedGaps).ToList();
     }
 
     private static void AddWardrobeWarnings(IReadOnlyList<WardrobeItem> wardrobe, WardrobeItem candidate, List<string> warnings)

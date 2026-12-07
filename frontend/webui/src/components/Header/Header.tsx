@@ -14,7 +14,7 @@ import {
 } from '@ant-design/icons';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { getUserRoles } from '@/hooks/jwtauth/getUserRoles';
+import { getUserRoles, hasPremiumAccess } from '@/hooks/jwtauth/getUserRoles';
 import { authService } from '@/hooks/jwtauth/AuthService';
 import { useUser } from '@/hooks/users/useUser';
 import './Header.css';
@@ -53,8 +53,7 @@ const Header: React.FC = () => {
   const isAdmin = roles.includes('Admin');
   // Сторінка дизайнера доступна ролям Designer і Admin (як DesignerPolicy на бекенді)
   const isDesigner = roles.includes('Designer') || isAdmin;
-  // Перевірка покупки доступна PremiumUser і Admin (як PremiumPolicy на бекенді)
-  const isPremium = roles.includes('PremiumUser') || isAdmin;
+  const isPremium = hasPremiumAccess(roles);
 
   // Закриваємо мобільне меню після переходу на іншу сторінку
   useEffect(() => {

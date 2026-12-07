@@ -104,7 +104,9 @@ namespace OutfitOfferService.Extentions
             services.AddScoped<IClothingPhotoAnalyzer, GrpcClothingPhotoAnalyzer>();
             services.AddScoped<CandidateAnalysisCache>();
             services.AddScoped<PurchaseCheckService>();
-            services.AddSingleton<PurchaseCheckThrottle>();
+            var purchaseCheckOptions = configuration.GetSection(PurchaseCheckOptions.SectionName).Get<PurchaseCheckOptions>()
+                                       ?? new PurchaseCheckOptions();
+            services.AddRateLimiter(limiter => PurchaseCheckRateLimit.Configure(limiter, purchaseCheckOptions));
 
             services.AddFastEndpoints();
 

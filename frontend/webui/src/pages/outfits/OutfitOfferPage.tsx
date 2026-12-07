@@ -5,6 +5,7 @@ import { isAxiosError } from 'axios';
 import type { GenerateOutfitsRequest } from '@/api/offers/offersApi';
 import { authService } from '@/hooks/jwtauth/AuthService';
 import { getGenerateErrorMessages, useGenerateOutfits } from '@/hooks/offers/useGenerateOutfits';
+import { useSuggestions } from '@/hooks/offers/useSuggestions';
 import { useNotification } from '@/notification/useNotification';
 import ContextStep, { type GeoStatus } from './components/ContextStep';
 import ItemPickerStep from './components/ItemPickerStep';
@@ -42,6 +43,11 @@ const OutfitOfferPage: React.FC = () => {
 
   const generate = useGenerateOutfits();
   const { notify } = useNotification();
+  const userId = authService.getUserId();
+
+  // Поради підвантажуємо вже на кроці «Виключити» (той самий ключ кешу, що в GapSuggestions): тоді «Далі» знає,
+  // чи є що показувати на кроці «Чого бракує», і не веде на порожній екран
+  const suggestions = useSuggestions(userId, topN, step === STEP_EXCLUDE || step === STEP_REFERENCE);
 
   const locate = useCallback(() => {
     if (!('geolocation' in navigator)) {
@@ -76,7 +82,6 @@ const OutfitOfferPage: React.FC = () => {
   };
 
   const handleGenerate = () => {
-    const userId = authService.getUserId();
     if (!userId) {
       notify({ text: 'Не вдалося визначити користувача. Увійдіть у систему знову.', code: 401, time: 6000 });
       return;
@@ -108,7 +113,15 @@ const OutfitOfferPage: React.FC = () => {
     { title: 'Результати', disabled: !hasResult },
   ];
 
-  const nextStep = step === STEP_EXCLUDE ? null : step + 1;
+  // З кроку «Виключити» йдемо на «Чого бракує», але якщо поради вже завантажені й порожні, цей крок нічого б не показав:
+  // тоді «Далі» одразу генерує образи. Поки поради вантажаться чи якщо вони не прийшли, крок відкриється як зазвичай.
+  const handleExcludeNext = () => {
+    if (suggestions.isSuccess && suggestions.data.suggestions.length === 0) {
+      handleGenerate();
+    } else {
+      setStep(STEP_REFERENCE);
+    }
+  };
 
   return (
     <ConfigProvider theme={pageTheme}>
@@ -161,7 +174,7 @@ const OutfitOfferPage: React.FC = () => {
         />
       )}
 
-      {step === STEP_REFERENCE && <GapSuggestions userId={authService.getUserId()} topN={topN} />}
+      {step === STEP_REFERENCE && <GapSuggestions userId={userId} topN={topN} />}
 
       {step === STEP_RESULTS && generate.data && (
         <OutfitResults result={generate.data} isPending={generate.isPending} onRegenerate={handleRegenerate} />
@@ -182,16 +195,31 @@ const OutfitOfferPage: React.FC = () => {
         <div className={styles.footer}>
           <Button disabled={step === STEP_CONTEXT} onClick={() => setStep(step - 1)}>Назад</Button>
           <div style={{ display: 'flex', gap: 8 }}>
-            {nextStep !== null && <Button onClick={() => setStep(nextStep)}>Далі</Button>}
-            <Button
-              type="primary"
-              icon={<ThunderboltOutlined />}
-              onClick={handleGenerate}
-              loading={generate.isPending}
-              disabled={generate.isPending}
-            >
-              Згенерувати
-            </Button>
+            {step === STEP_EXCLUDE || step === STEP_REFERENCE ? (
+              // Останні кроки: єдина основна кнопка «Далі». З «Виключити» вона веде на поради (або одразу генерує,
+              // якщо порад немає), з «Чого бракує» генерує образи й веде на результати
+              <Button
+                type="primary"
+                onClick={step === STEP_EXCLUDE ? handleExcludeNext : handleGenerate}
+                loading={generate.isPending}
+                disabled={generate.isPending}
+              >
+                Далі
+              </Button>
+            ) : (
+              <>
+                <Button onClick={() => setStep(step + 1)}>Далі</Button>
+                <Button
+                  type="primary"
+                  icon={<ThunderboltOutlined />}
+                  onClick={handleGenerate}
+                  loading={generate.isPending}
+                  disabled={generate.isPending}
+                >
+                  Згенерувати
+                </Button>
+              </>
+            )}
           </div>
         </div>
       )}

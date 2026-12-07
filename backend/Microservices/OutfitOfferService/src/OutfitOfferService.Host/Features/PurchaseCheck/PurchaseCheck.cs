@@ -1,5 +1,6 @@
 using FastEndpoints;
 using Grpc.Core;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using OutfitOfferService.Extentions;
 using OutfitOfferService.OutfitOfferService.Host.Features.GenerateOutfit;
@@ -22,7 +23,7 @@ public sealed class PurchaseCheckRequest
     /// <summary>Виправлення типу користувачем: пропускає тип із Parse.</summary>
     public int? AttributeType { get; set; }
 
-    /// <summary>Для калібрування: прибрати з гардероба речі, що перевіряються (leave-one-out). У UI не показується.</summary>
+    /// <summary>Для калібрування: прибрати з гардероба речі, що перевіряються (leave-one-out). У UI не показується; лише Admin.</summary>
     public List<Guid> ExcludeItemIds { get; set; } = [];
 }
 
@@ -63,7 +64,6 @@ public sealed record PurchaseCheckResponse(
 /// <summary>Перевірка потенційної покупки (FR-6): фото речі, яку збираються купити. Лише PremiumUser і Admin.</summary>
 public sealed class PurchaseCheckEndpoint(
     PurchaseCheckService service,
-    PurchaseCheckThrottle throttle,
     IOptions<PurchaseCheckOptions> options,
     IOptions<OutfitGenerationOptions> generationOptions) : Endpoint<PurchaseCheckRequest, PurchaseCheckResponse>
 {
@@ -72,11 +72,19 @@ public sealed class PurchaseCheckEndpoint(
         Post(ApiRoutes.PurchaseCheck);
         Policies(JwtAuthorizationExtension.PremiumPolicy);
         AllowFileUploads();
+        Options(b => b.RequireRateLimiting(PurchaseCheckRateLimit.PolicyName));
     }
 
     public override async Task HandleAsync(PurchaseCheckRequest req, CancellationToken ct)
     {
         if (!User.TryResolveUserId(req.UserId, out var userId))
+        {
+            await Send.ForbiddenAsync(ct);
+            return;
+        }
+
+        // Калібрувальний параметр не для звичайного користувача: він міг би виключити речі й перевіряти «вигаданий» гардероб
+        if (req.ExcludeItemIds.Count > 0 && !User.IsAdmin())
         {
             await Send.ForbiddenAsync(ct);
             return;
@@ -92,12 +100,11 @@ public sealed class PurchaseCheckEndpoint(
         }
         ThrowIfAnyErrors();
 
-        byte[] bytes;
-        await using (var stream = req.Photo!.OpenReadStream())
+        // Розмір уже перевірено проти MaxPhotoBytes, тож читаємо рівно стільки в один буфер без проміжних копій
+        var bytes = new byte[req.Photo!.Length];
+        await using (var stream = req.Photo.OpenReadStream())
         {
-            using var buffer = new MemoryStream((int)req.Photo.Length);
-            await stream.CopyToAsync(buffer, ct);
-            bytes = buffer.ToArray();
+            await stream.ReadExactlyAsync(bytes, ct);
         }
 
         if (!UploadedImageFormat.IsSupported(bytes))
@@ -105,12 +112,6 @@ public sealed class PurchaseCheckEndpoint(
             AddError(r => r.Photo!, "Unsupported format: only JPEG, PNG and WebP are accepted (HEIC must be converted).");
         }
         ThrowIfAnyErrors();
-
-        if (!throttle.TryAcquire(userId))
-        {
-            await Send.StringAsync("Too many purchase checks, try again in a minute.", StatusCodes.Status429TooManyRequests, cancellation: ct);
-            return;
-        }
 
         var startedAt = TimeProvider.System.GetTimestamp();
         PurchaseCheckResult result;

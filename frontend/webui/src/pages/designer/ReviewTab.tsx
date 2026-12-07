@@ -12,7 +12,7 @@ import {
   type ReferenceItem,
   type ReferencePhoto,
 } from "@/api/offers/referenceApi";
-import { useAttributeValues } from "@/hooks/items/useAttributeValues";
+import { useTypeOptions } from "@/hooks/items/useTypeOptions";
 import LightSurface from "@/pages/outfits/components/LightSurface";
 import {
   useApproveReady,
@@ -52,8 +52,8 @@ const ReviewTab: FC<Props> = ({ batchId, batchName, readyCount }) => {
   const [page, setPage] = useState(1);
   const { data, isLoading } = useReferencePhotos(batchId, { ...filterParams(filter), page, pageSize: PAGE_SIZE });
   const approveReady = useApproveReady();
-  const { data: attributes } = useAttributeValues();
-  const typeOptions = (attributes?.find((a) => a.typeName === "Type")?.options ?? []).map((o) => ({ value: o.key, label: o.value }));
+  const { typeOptions: attributeTypes } = useTypeOptions();
+  const typeOptions = attributeTypes.map((o) => ({ value: o.key, label: o.value }));
   const typeLabel = (key: number | null) => typeOptions.find((o) => o.value === key)?.label;
 
   const changeFilter = (value: Filter) => {
