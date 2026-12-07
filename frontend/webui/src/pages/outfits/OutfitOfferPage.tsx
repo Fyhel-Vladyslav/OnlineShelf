@@ -45,9 +45,13 @@ const OutfitOfferPage: React.FC = () => {
   const { notify } = useNotification();
   const userId = authService.getUserId();
 
-  // Поради підвантажуємо вже на кроці «Виключити» (той самий ключ кешу, що в GapSuggestions): тоді «Далі» знає,
-  // чи є що показувати на кроці «Чого бракує», і не веде на порожній екран
-  const suggestions = useSuggestions(userId, topN, step === STEP_EXCLUDE || step === STEP_REFERENCE);
+  // Поради потрібні й самій сторінці (той самий ключ кешу, що в GapSuggestions): щоб знати, чи є що показувати на кроці
+  // «Чого бракує». Якщо немає, після генерації користувача одразу переносить на «Результати»
+  const suggestions = useSuggestions(userId, topN, step === STEP_REFERENCE);
+
+  // true від натискання «Згенерувати» до моменту, коли користувач залишив крок «Чого бракує» чи пішов на «Результати»;
+  // без цього прапорця перехід на крок через Steps не мав би побічних дій
+  const [autoAdvance, setAutoAdvance] = useState(false);
 
   const locate = useCallback(() => {
     if (!('geolocation' in navigator)) {
@@ -77,18 +81,12 @@ const OutfitOfferPage: React.FC = () => {
     locate();
   }, [locate]);
 
-  const runGenerate = (request: GenerateOutfitsRequest) => {
-    generate.mutate(request, { onSuccess: () => setStep(STEP_RESULTS) });
-  };
-
-  const handleGenerate = () => {
-    if (!userId) {
-      notify({ text: 'Не вдалося визначити користувача. Увійдіть у систему знову.', code: 401, time: 6000 });
-      return;
-    }
+  // Запит за поточним станом майстра; null, якщо не вдалося визначити користувача
+  const buildRequest = (): GenerateOutfitsRequest | null => {
+    if (!userId) return null;
 
     const location = skipLocation ? null : coords;
-    runGenerate({
+    return {
       userId,
       // Координати передаються або обидві, або жодна
       ...(location && { latitude: location.latitude, longitude: location.longitude }),
@@ -96,12 +94,61 @@ const OutfitOfferPage: React.FC = () => {
       excludeItemIds: excludeIds,
       onlyFavorite,
       topN,
-    });
+    };
+  };
+
+  const requestOrNotify = (): GenerateOutfitsRequest | null => {
+    const request = buildRequest();
+    if (!request) {
+      notify({ text: 'Не вдалося визначити користувача. Увійдіть у систему знову.', code: 401, time: 6000 });
+    }
+    return request;
+  };
+
+  const runGenerate = (request: GenerateOutfitsRequest) => {
+    generate.mutate(request, { onSuccess: () => setStep(STEP_RESULTS) });
+  };
+
+  // «Згенерувати» (кроки 1–3): запускає генерацію й веде на «Чого бракує», де йдуть поради. Поки образи рахуються,
+  // користувач бачить поради; якщо їх немає, ефект нижче сам переходить на «Результати»
+  const handleGenerate = () => {
+    const request = requestOrNotify();
+    if (!request) return;
+
+    setAutoAdvance(true);
+    setStep(STEP_REFERENCE);
+    generate.mutate(request);
+  };
+
+  // Образи вже згенеровано за поточними виборами: «Далі» лише відкриває їх. Інакше (вибір змінено через Steps або
+  // генерація впала) генеруємо наново й після успіху переходимо на «Результати»
+  const generatedForCurrentChoices =
+    generate.isSuccess && JSON.stringify(generate.variables) === JSON.stringify(buildRequest());
+
+  const handleReferenceNext = () => {
+    if (generatedForCurrentChoices) {
+      setStep(STEP_RESULTS);
+      return;
+    }
+
+    const request = requestOrNotify();
+    if (request) runGenerate(request);
   };
 
   const handleRegenerate = () => {
     if (generate.variables) runGenerate(generate.variables);
   };
+
+  useEffect(() => {
+    if (!autoAdvance) return;
+
+    if (step !== STEP_REFERENCE) {
+      setAutoAdvance(false);
+    } else if (generate.isSuccess && suggestions.isSuccess && suggestions.data.suggestions.length === 0) {
+      setAutoAdvance(false);
+      setStep(STEP_RESULTS);
+    }
+  }, [autoAdvance, step, generate.isSuccess, suggestions.isSuccess, suggestions.data]);
 
   const hasResult = !!generate.data;
 
@@ -112,16 +159,6 @@ const OutfitOfferPage: React.FC = () => {
     { title: 'Чого бракує', description: 'Поради з еталонів' },
     { title: 'Результати', disabled: !hasResult },
   ];
-
-  // З кроку «Виключити» йдемо на «Чого бракує», але якщо поради вже завантажені й порожні, цей крок нічого б не показав:
-  // тоді «Далі» одразу генерує образи. Поки поради вантажаться чи якщо вони не прийшли, крок відкриється як зазвичай.
-  const handleExcludeNext = () => {
-    if (suggestions.isSuccess && suggestions.data.suggestions.length === 0) {
-      handleGenerate();
-    } else {
-      setStep(STEP_REFERENCE);
-    }
-  };
 
   return (
     <ConfigProvider theme={pageTheme}>
@@ -195,12 +232,11 @@ const OutfitOfferPage: React.FC = () => {
         <div className={styles.footer}>
           <Button disabled={step === STEP_CONTEXT} onClick={() => setStep(step - 1)}>Назад</Button>
           <div style={{ display: 'flex', gap: 8 }}>
-            {step === STEP_EXCLUDE || step === STEP_REFERENCE ? (
-              // Останні кроки: єдина основна кнопка «Далі». З «Виключити» вона веде на поради (або одразу генерує,
-              // якщо порад немає), з «Чого бракує» генерує образи й веде на результати
+            {step === STEP_REFERENCE ? (
+              // Вибір завершено, образи вже рахуються (або порахувались): «Далі» відкриває результати
               <Button
                 type="primary"
-                onClick={step === STEP_EXCLUDE ? handleExcludeNext : handleGenerate}
+                onClick={handleReferenceNext}
                 loading={generate.isPending}
                 disabled={generate.isPending}
               >
@@ -208,7 +244,8 @@ const OutfitOfferPage: React.FC = () => {
               </Button>
             ) : (
               <>
-                <Button onClick={() => setStep(step + 1)}>Далі</Button>
+                {/* Останній крок вибору («Виключити») далі не веде: лише «Згенерувати» */}
+                {step !== STEP_EXCLUDE && <Button onClick={() => setStep(step + 1)}>Далі</Button>}
                 <Button
                   type="primary"
                   icon={<ThunderboltOutlined />}
