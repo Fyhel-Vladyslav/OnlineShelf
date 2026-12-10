@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.EntityFrameworkCore;
 using UserService.src.UserService.Common.Interfaces;
+using UserService.src.UserService.Host.Features.Email;
 using UserService.src.UserService.Host.Features.Roles;
 using UserService.src.UserService.Repository.EfCore;
 
@@ -14,6 +15,20 @@ namespace UserService.Extentions.DependencyInjection
         {
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IRoleResolver, RoleResolver>();
+
+            // Пошта: без Email:Host листи лише пишуться в лог (так працює Development)
+            services.Configure<EmailOptions>(configuration.GetSection(EmailOptions.Section));
+            if (string.IsNullOrWhiteSpace(configuration[$"{EmailOptions.Section}:Host"]))
+            {
+                services.AddSingleton<IEmailSender, LoggingEmailSender>();
+            }
+            else
+            {
+                services.AddSingleton<IEmailSender, SmtpEmailSender>();
+            }
+
+            services.AddSingleton(TimeProvider.System);
+            services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
 
             services.AddControllers();
             services.AddEndpointsApiExplorer();

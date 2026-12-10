@@ -51,12 +51,21 @@ IHostEnvironment env)
 
                         ValidateAudience = true,
                         ValidAudience = jwtAudience,
-                        ClockSkew = TimeSpan.Zero
+
+                        ValidateLifetime = true,
+                        ClockSkew = TimeSpan.Zero,
+
+                        // Токен несе роль як ClaimTypes.Role, а userId як nameid
+                        RoleClaimType = System.Security.Claims.ClaimTypes.Role,
+                        NameClaimType = System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.NameId,
                     };
                 });
 
             services.AddSingleton<JwtTokenService>();
             services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+
+            // Перевірка стану облікового запису на кожному запиті (заблокований отримує 403 user_blocked)
+            services.AddAccountStateGuard();
 
 
             return services;

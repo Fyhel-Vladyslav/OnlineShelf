@@ -9,10 +9,12 @@ services:
       - "5000:8080"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:?JWT_SIGNING_KEY must be set in backend/Microservices/.env (see .env.example)}
     depends_on:
       - userservice
       - shelfsservice
       - outfitofferservice
+      - personalizationservice
     networks:
       - microservice_net
 
@@ -26,6 +28,7 @@ services:
       - ConnectionStrings__ShelfDbConnection=Host=onlineshelfdb;Database=onlineShelf_db;Username=admin;Password=admin
       - ASPNETCORE_URLS=http://+:8080
       - ASPNETCORE_ENVIRONMENT=Development
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:?JWT_SIGNING_KEY must be set in backend/Microservices/.env (see .env.example)}
     networks:
       - microservice_net
 
@@ -36,13 +39,15 @@ services:
       context: .
       dockerfile: ShelfsService/Dockerfile
     ports:
-     - "8081:8080"
+     # Лише з цього комп'ютера: сервіс не повинен бути доступний з мережі повз Gateway
+     - "127.0.0.1:8081:8080"   # REST
+     - "127.0.0.1:8082:8082"   # gRPC Wardrobe (h2c) для outfitofferservice
     environment:
      - ConnectionStrings__ShelfDbConnection=Host=onlineshelfdb;Database=onlineShelf_db;Username=admin;Password=admin
      - GrpcConfigs__ImageServiceUrl=http://imageservice:8080
      - GrpcSettings__ParseImageServiceUrl=http://parseimageservice:50051
-     - ASPNETCORE_URLS=http://+:8080
      - ASPNETCORE_ENVIRONMENT=Production
+     - Jwt__SigningKey=${JWT_SIGNING_KEY:?JWT_SIGNING_KEY must be set in backend/Microservices/.env (see .env.example)}
     networks:
       - microservice_net
 
@@ -52,8 +57,56 @@ services:
     build:
       context: .
       dockerfile: OutfitOfferService/Dockerfile
+    ports:
+      - "127.0.0.1:8083:8080"
     environment:
-      - ConnectionStrings__ShelfDbConnection=Host=localhost;Database=onlineShelf_db;Username=admin;Password=admin
+      - GrpcSettings__ShelfsServiceUrl=http://shelfsservice:8082
+      - GrpcSettings__OutfitNetworkServiceUrl=http://outfitnetworkservice:8080
+      # Профіль для персональних множників: gRPC-порт PersonalizationService (h2c), не REST 8080
+      - GrpcSettings__PersonalizationServiceUrl=http://personalizationservice:8082
+      # Еталонні образи дизайнера: фото в ImageService, розбір у Parse, дані в схемі outfit_offer_service
+      - GrpcSettings__ImageServiceUrl=http://imageservice:8080
+      - GrpcSettings__ParseImageServiceUrl=http://parseimageservice:50051
+      - ConnectionStrings__OfferDbConnection=Host=onlineshelfdb;Database=onlineShelf_db;Username=admin;Password=admin
+      # Ключ береться з backend/Microservices/.env (у .gitignore), див. .env.example
+      - OpenWeatherApiKey=${OPENWEATHER_API_KEY:-}
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:?JWT_SIGNING_KEY must be set in backend/Microservices/.env (see .env.example)}
+    depends_on:
+      - shelfsservice
+      - outfitnetworkservice
+      - personalizationservice
+      - imageservice
+      - onlineshelfdb
+    networks:
+      - microservice_net
+
+  personalizationservice:
+    container_name: personalization-service
+    image: ${DOCKER_REGISTRY-}personalization-service
+    build:
+      context: .
+      dockerfile: PersonalizationService/Dockerfile
+    ports:
+      - "127.0.0.1:8084:8080"
+    environment:
+      # Схема personalization_service у спільній onlineShelf_db: сервіс сам створює її, мігрує й наповнює довідник тегів
+      - ConnectionStrings__PersonalizationDbConnection=Host=onlineshelfdb;Database=onlineShelf_db;Username=admin;Password=admin
+      - ASPNETCORE_ENVIRONMENT=Production
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:?JWT_SIGNING_KEY must be set in backend/Microservices/.env (see .env.example)}
+    depends_on:
+      - onlineshelfdb
+    networks:
+      - microservice_net
+
+  outfitnetworkservice:
+    container_name: outfit-network-service
+    image: ${DOCKER_REGISTRY-}outfit-network-service
+    build:
+      context: .
+      dockerfile: OutfitNetworkService/Dockerfile
+    volumes:
+      # Модель сумісності оновлюється без перезбирання образу (ml/outfit_scorer → export_onnx.py)
+      - ./OutfitNetworkService/Models:/app/Models:ro
     networks:
       - microservice_net
 
@@ -66,7 +119,7 @@ services:
       POSTGRES_DB: onlineShelf_db
       TZ: Europe/Kyiv
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     networks:
       - microservice_net
 
@@ -77,7 +130,7 @@ services:
       context: .
       dockerfile: ImageService/Dockerfile
     ports:
-      - "8080:8080"  
+      - "127.0.0.1:8080:8080"  
     volumes:
       - D:/visualStudio/Projects/OnlineShelf/images:/app/images
     networks:
@@ -90,12 +143,27 @@ services:
       context: .
       dockerfile: ParseImageService/Dockerfile
     ports:
-      - "50051:50051"
+      - "127.0.0.1:50051:50051"
     environment:
       - ENV=production
       - SHELF_SERVICE_URL=http://gateway:8080
     volumes:
       - ~/.cache/huggingface:/root/.cache/huggingface
+    depends_on:
+      - gateway   # довідники атрибутів тягнуться через gateway одразу при старті
+    networks:
+      - microservice_net
+
+  webui:
+    container_name: webui
+    image: ${DOCKER_REGISTRY-}webui
+    build:
+      context: ../../frontend/webui
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"   # CORS у Gateway дозволяє саме http://localhost:5173
+    depends_on:
+      - gateway
     networks:
       - microservice_net
 

@@ -1,4 +1,5 @@
 ﻿using FastEndpoints;
+using ShelfsService.Extentions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using ShelfsService.src.ShelfsService.Common.DTOs;
 using ShelfsService.src.ShelfsService.Common.Interfaces;
@@ -24,14 +25,17 @@ internal sealed class DeleteUser : Endpoint<DeleteShelfByIdRequest, Results<Ok<G
     public override void Configure()
     {
         Delete(ApiRoutes.DeleteShelf);
-        //if (_env.IsDevelopment())
-        AllowAnonymous();
-        //else
-        //Policies("AdminPolicy"); // prod/release
+        // Потрібен токен; видаляти можна лише свою полицю (або адміну)
     }
 
     public override async Task<Results<Ok<Guid>, NotFound>> ExecuteAsync(DeleteShelfByIdRequest req, CancellationToken ct)
     {
+        var shelf = await _repos.GetShelfByIdAsync(req.ShelfId, ct);
+        if (shelf is null || !User.CanActFor(shelf.UserId))
+        {
+            return TypedResults.NotFound(); // чужу полицю не підтверджуємо
+        }
+
         var id = await _repos.DeleteShelfByIdAsync(req.ShelfId, ct);
         if(id == Guid.Empty)
             return TypedResults.NotFound();

@@ -1,0 +1,131 @@
+/* Сторінка реєстрації: темна картка, адаптована під смартфон */
+.register-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(100vh - var(--header-h));
+  padding: var(--page-pad);
+  background:
+    radial-gradient(900px 420px at 50% -10%, rgba(124, 140, 255, 0.14), transparent 70%),
+    var(--bg);
+}
+
+.register-container {
+  background: var(--surface);
+  padding: 2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  width: 100%;
+  max-width: 420px;
+}
+
+.register-container h2 {
+  text-align: center;
+  margin: 0 0 1.5rem;
+  color: var(--text);
+}
+
+.register-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group {
+  margin-bottom: 1rem;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-weight: 500;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+
+.form-group input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 0.85rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  font-family: inherit;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-group input::placeholder {
+  color: rgba(255, 255, 255, 0.32);
+}
+
+.form-group input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(124, 140, 255, 0.25);
+}
+
+.form-group input.error {
+  border-color: var(--danger);
+}
+
+.error-message {
+  color: #ff8a8a;
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+  display: block;
+}
+
+.register-btn {
+  min-height: 46px;
+  background-color: var(--accent-strong);
+  color: #fff;
+  border: none;
+  padding: 0.7rem;
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+  margin-top: 0.5rem;
+}
+
+.register-btn:hover {
+  background-color: var(--accent);
+}
+
+.register-btn:active {
+  transform: scale(0.99);
+}
+
+@media (max-width: 480px) {
+  .register-page {
+    align-items: flex-start;
+    padding-top: 28px;
+  }
+
+  .register-container {
+    padding: 1.4rem 1.1rem;
+  }
+}
+
+.login-link {
+  text-align: center;
+  margin-top: 1.5rem;
+}
+
+.login-link p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.login-link a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.login-link a:hover {
+  text-decoration: underline;
+}

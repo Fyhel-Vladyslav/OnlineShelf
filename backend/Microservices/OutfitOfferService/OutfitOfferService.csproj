@@ -9,9 +9,47 @@
     <DockerComposeProjectPath>..\docker-compose.dcproj</DockerComposeProjectPath>
   </PropertyGroup>
 
+  <!-- Тестовий проєкт лежить усередині теки сервісу (tests/), але не є частиною його збірки -->
   <ItemGroup>
+    <Compile Remove="tests\**" />
+    <Content Remove="tests\**" />
+    <EmbeddedResource Remove="tests\**" />
+    <None Remove="tests\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FastEndpoints" Version="8.1.0" />
+    <PackageReference Include="FastEndpoints.Attributes" Version="8.1.0" />
+    <PackageReference Include="Google.Protobuf" Version="3.35.0" />
+    <PackageReference Include="Grpc.Net.ClientFactory" Version="2.76.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.80.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.18" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.10" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.10">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.10">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.21.0" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.4" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+  </ItemGroup>
+
+  <!-- Клієнтські контракти беремо прямо з сервісів-власників, без копій (docker build context — backend/Microservices) -->
+  <ItemGroup>
+    <Protobuf Include="..\ShelfsService\src\ShelfsService.Host\Protos\wardrobe.proto" GrpcServices="Client" Link="Protos\wardrobe.proto" />
+    <Protobuf Include="..\OutfitNetworkService\src\OutfitNetworkService.Host\Protos\offer-network.proto" GrpcServices="Client" Link="Protos\offer-network.proto" />
+    <!-- Персональні множники: профіль користувача з PersonalizationService (gRPC GetProfile, окремий h2c-порт 8082) -->
+    <Protobuf Include="..\PersonalizationService\src\PersonalizationService.Host\Protos\personalization.proto" GrpcServices="Client" Link="Protos\personalization.proto" />
+    <!-- Еталонні образи дизайнера: фото зберігає ImageService, речі на фото розбирає ParseImageService -->
+    <Protobuf Include="..\ImageService\src\ImageService.Host\Protos\image_processing.proto" GrpcServices="Client" Link="Protos\image_processing.proto" />
+    <Protobuf Include="..\ParseImageService\proto\parse-image.proto" GrpcServices="Client" Link="Protos\parse-image.proto" />
   </ItemGroup>
 
 </Project>

@@ -1,16 +1,32 @@
 //using ImageService.Extentions;
 using ImageService.src.ImageService.Host.Protos.Service;
-
+using Serilog;
 
 AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
 
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
+
+Log.Information("Starting ImageService");
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container. 
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext()
+    .Enrich.WithProperty("Application", "ImageService"));
+
+// Add services to the container.
 
 builder.Services
     //.AddInfrastructure(builder.Environment)
-    .AddGrpc();
+    .AddGrpc(options =>
+    {
+        // Фото з телефона дизайнера (до ~30 МБ, як ліміт Kestrel) не вміщується в стандартні 4 МБ
+        options.MaxReceiveMessageSize = 32 * 1024 * 1024;
+    });
 
 //builder.Services.AddGrpcClient<ClothingAnalyzer.ClothingAnalyzerClient>(options =>
 //{

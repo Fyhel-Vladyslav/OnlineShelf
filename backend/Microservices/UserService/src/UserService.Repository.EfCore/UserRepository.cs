@@ -62,7 +62,7 @@ public class UserRepository : IUserRepository
 
     public Task<User?> GetUserByEmailVerifyTokenAsync(string token, CancellationToken cancellationToken = default) =>
         _dbContext.Users.Include(u => u.Roles)
-        .FirstOrDefaultAsync(u => u.Email == token, cancellationToken: cancellationToken);
+        .FirstOrDefaultAsync(u => u.EmailVerifyTokenHash == token, cancellationToken: cancellationToken);
 
 
     //public Task<User?> GetUserByResetPasswordTokenAsync(string token, CancellationToken cancellationToken = default) =>

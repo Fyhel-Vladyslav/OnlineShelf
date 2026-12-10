@@ -19,7 +19,13 @@ namespace ShelfService.Extensions.DependencyInjection;
             var jwtIssuer = configuration["Jwt:Authority"];
             var jwtAudience = configuration["Jwt:Audience"];
 
-            var key = Encoding.UTF8.GetBytes(jwtSigningKey!);
+            if (string.IsNullOrWhiteSpace(jwtSigningKey) || jwtSigningKey.Length < 32)
+            {
+                throw new InvalidOperationException(
+                    "Jwt:SigningKey is not configured or shorter than 32 characters (set Jwt__SigningKey / JWT_SIGNING_KEY).");
+            }
+
+            var key = Encoding.UTF8.GetBytes(jwtSigningKey);
 
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>

@@ -1,16 +1,32 @@
-﻿using Microsoft.IdentityModel.Tokens;
-using System.Security.Claims;
+﻿using System.Security.Claims;
 
 namespace ShelfsService.Extentions;
+
+/// <summary>
+/// Хто робить запит, за JWT від UserService: userId лежить у claim nameid, ролі в claim ролі.
+/// Той самий набір методів є в усіх сервісах: спільної бібліотеки між ними немає.
+/// </summary>
 public static class ClaimsPrincipalExtensions
 {
+    public const string AdminRole = "Admin";
+
+    /// <summary>Id користувача з токена або Guid.Empty, якщо запит без дійсного токена.</summary>
     public static Guid GetUserId(this ClaimsPrincipal user)
     {
-        var id = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        foreach (var type in new[] { ClaimTypes.NameIdentifier, "nameid", "sub" })
+        {
+            if (Guid.TryParse(user.FindFirstValue(type), out var id) && id != Guid.Empty)
+            {
+                return id;
+            }
+        }
 
-        if (string.IsNullOrWhiteSpace(id))
-            return Guid.Empty;
-
-        return Guid.Parse(id);
+        return Guid.Empty;
     }
+
+    public static bool IsAdmin(this ClaimsPrincipal user) => user.IsInRole(AdminRole);
+
+    /// <summary>Чи може користувач діяти від імені userId: це він сам або адміністратор.</summary>
+    public static bool CanActFor(this ClaimsPrincipal user, Guid userId) =>
+        userId != Guid.Empty && (user.IsAdmin() || user.GetUserId() == userId);
 }

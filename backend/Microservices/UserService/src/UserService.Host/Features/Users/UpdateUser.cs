@@ -33,23 +33,31 @@ internal sealed class UpdateUserCommandValidator : AbstractValidator<UpdateUserC
 }
 public class UpdateUserCommandHandler(
     IUserRepository repos,
-    IRoleResolver roleResolver
+    IRoleResolver roleResolver,
+    IUserStateReader userStates
     ) : Endpoint<UpdateUserCommand, UserDto>
 {
 
     public override void Configure()
     {
+        // Потрібен дійсний токен: профіль міняє сам користувач або адміністратор
         Post(ApiRoutes.UpdateUser);
-        AllowAnonymous();
     }
 
     public override async Task HandleAsync(UpdateUserCommand request, CancellationToken ct)
     {
-        Log.Information("Got create user request");
-        Log.Debug("-->request: {@Request}", request);
+        Log.Information("Got update user request");
+        Log.Debug("-->request: update of user {UserId}", request.newUser?.Id);
         if (request.newUser == null)
         {
             await Send.ErrorsAsync(400, cancellation: ct);
+            return;
+        }
+
+        if (!User.CanActFor(request.newUser.Id))
+        {
+            Log.Warning("User {Caller} tried to update user {Target}", User.GetUserId(), request.newUser.Id);
+            await Send.ForbiddenAsync(ct);
             return;
         }
         var user = await repos.GetUserByIdAsync(request.newUser.Id);
@@ -68,30 +76,58 @@ public class UpdateUserCommandHandler(
         //    return;
         //}
 
-        SetUserFromDTO(user, request.newUser);
-        
-        Log.Debug("Updating user data without roles: {@User}", user);
+        var isAdmin = User.IsAdmin();
+
+        if (isAdmin)
+        {
+            // Стан має бути одним зі значень UserState, а адміністратор не може заблокувати сам себе й втратити доступ
+            if (!request.newUser.State.IsDefined())
+            {
+                Log.Warning("Admin {Caller} sent an unknown user state {State}", User.GetUserId(), request.newUser.State);
+                await Send.ErrorsAsync(400, cancellation: ct);
+                return;
+            }
+
+            if (user.Id == User.GetUserId() && request.newUser.State.IsBlocked())
+            {
+                Log.Warning("Admin {Caller} tried to block themselves", user.Id);
+                await Send.ErrorsAsync(400, cancellation: ct);
+                return;
+            }
+        }
+
+        SetUserFromDTO(user, request.newUser, isAdmin);
+
+        Log.Debug("Updating user data without roles: {UserId}", user.Id);
         await repos.UpdateUserAsync(user);
+        // Новий стан має подіяти одразу, а не після закінчення кешу
+        userStates.Invalidate(user.Id);
         Log.Debug("User data without roles succesfully updated");
-        
-        Log.Debug("Updating users roles: {@Roles}", request.newUser.Roles);
-        await roleResolver.ResolveRolesAsync(request.newUser.Roles, user.Id);
-        Log.Debug("User roles succesfully updated");
+
+        // Ролі, стан і підтвердження пошти міняє лише адміністратор: інакше користувач підвищив би себе сам
+        if (isAdmin && request.newUser.Roles is not null)
+        {
+            Log.Debug("Updating users roles: {@Roles}", request.newUser.Roles);
+            await roleResolver.ResolveRolesAsync(request.newUser.Roles, user.Id);
+            Log.Debug("User roles succesfully updated");
+        }
 
         Log.Debug("User was updated successfully");
         await Send.OkAsync(user.ToDto(), cancellation: ct);
 
     }
 
-    private void SetUserFromDTO(User user, UpdateUserDto dto)
+    private void SetUserFromDTO(User user, UpdateUserDto dto, bool isAdmin)
     {
         user.Login = dto.Login;
         user.Email = dto.Email;
         user.UpdatedAt = DateTime.UtcNow;
-        user.State = dto.State;
         user.Avatar = dto.Avatar;
-        user.EmailVerified = dto.EmailVerified;
-        user.State = dto.State;
 
+        if (isAdmin)
+        {
+            user.State = dto.State;
+            user.EmailVerified = dto.EmailVerified;
+        }
     }
 }

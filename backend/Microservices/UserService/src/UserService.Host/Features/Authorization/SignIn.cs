@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using UserService.src.UserService.Common;
 using UserService.src.UserService.Common.Interfaces;
+using UserService.Extentions;
 using UserService.src.UserService.Host.Features.JwtToken;
 using Serilog;
 using UserService.src.UserService.Repository.EfCore;
@@ -53,7 +54,8 @@ internal sealed class UserSignInEndpoint(
     public override async Task HandleAsync(SignInRequest request, CancellationToken ct)
     {
         Log.Information("Got sign in request");
-        Log.Debug("-->request: {Request}", request);
+        // Лише логін: SignInRequest містить пароль, а його в логах бути не повинно
+        Log.Debug("-->request: login {Login}", request.Login);
         var user = await repos.GetUserByLoginAsync(request.Login, ct);
 
         if (user is null)
@@ -73,6 +75,15 @@ internal sealed class UserSignInEndpoint(
         {
             Log.Information("Login or password is invald");
             await Send.UnauthorizedAsync(cancellation: ct);
+            return; // без return нижче видавалися токени й зберігався refresh-токен навіть при хибному паролі
+        }
+
+        // Стан перевіряємо лише після правильного пароля: інакше будь-хто міг би дізнатися, що логін заблоковано
+        if (user.State.IsBlocked())
+        {
+            Log.Information("Blocked user {UserId} tried to sign in", user.Id);
+            await BlockedResponse.WriteAsync(HttpContext, ct);
+            return;
         }
 
         // TODO delete
@@ -85,9 +96,8 @@ internal sealed class UserSignInEndpoint(
         var accessTokenLifeTime = TimeSpan.FromHours(1); 
         var accessToken = jwt.CreateToken(user.Id, user.Roles, accessTokenLifeTime);
         
-        Log.Information("Login was succesfull");
-        Log.Debug("<--response: {Token}", accessToken);
-        
+        Log.Information("Login was succesfull for user {UserId}", user.Id);
+
         var refreshAccessToken = Convert.ToBase64String(Guid.NewGuid().ToByteArray());
         await repos.SaveRefreshTokenAsync(user.Id, refreshAccessToken, ct);
         

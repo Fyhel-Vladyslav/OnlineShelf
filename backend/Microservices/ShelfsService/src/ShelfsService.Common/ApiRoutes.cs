@@ -15,9 +15,10 @@ public class ApiRoutes
     public const string AddItem = $"{Shelfs}/items/add-item";
     public const string GetItemById = $"{Shelfs}/items/{ItemIdParam}";
     public const string DeleteItem = $"{Shelfs}/items/{ItemIdParam}";
-    public const string UpdateItem = $"{Shelfs}/items";
+    public const string UpdateItem = $"{Shelfs}/items/update-item";
 
     public const string Attributes = $"{Shelfs}/items/attributes";
+    public const string BackfillEmbeddings = $"{Shelfs}/items/embeddings/backfill";
 
     public const string AddTagsToItem = $"{Shelfs}/item-tags/add";
     public const string DeleteTagsFromItem = $"{Shelfs}/item-tags/remove";

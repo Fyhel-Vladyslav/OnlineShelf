@@ -25,8 +25,7 @@ namespace ShelfsService.src.ShelfsService.Host.Features.Items
         public override void Configure()
         {
             Get(ApiRoutes.RecognizeImageByName);
-            // Policies("AdminPolicy");  
-            AllowAnonymous();
+            // Потрібен токен
         }
 
         public override async Task HandleAsync(HttpRecognizeImageByNameReqest req, CancellationToken ct)

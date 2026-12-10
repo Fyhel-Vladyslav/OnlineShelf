@@ -22,8 +22,7 @@ internal sealed class GetItemById : Endpoint<GetItemByIdRequest, Results<Ok<Item
     public override void Configure()
     {
         Get(ApiRoutes.GetItemById);
-        //Policies("AdminPolicy");
-        AllowAnonymous();
+        // Потрібен токен; річ бачить лише власник (або адмін)
     }
 
     public override async Task<Results<Ok<ItemDto>, NotFound>> ExecuteAsync(GetItemByIdRequest req, CancellationToken ct)
@@ -32,7 +31,7 @@ internal sealed class GetItemById : Endpoint<GetItemByIdRequest, Results<Ok<Item
 
         var item = await _repos.GetItemByIdAsync(req.ItemId, ct);
 
-        if (item is null)
+        if (item is null || !User.CanActFor(item.UserId))
         {
             Logger.LogWarning("Item {ItemId} was not found", req.ItemId);
             return TypedResults.NotFound();

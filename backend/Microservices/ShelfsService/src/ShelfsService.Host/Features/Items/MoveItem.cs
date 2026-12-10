@@ -23,9 +23,7 @@ public class MoveItemEndpoint(
     public override void Configure()
     {
         Post(ApiRoutes.MoveItem);
-        // Note: You have AllowAnonymous() but then check for User.GetUserId(). 
-        // If it's required, use Roles or Policies instead of manual checks.
-        AllowAnonymous();
+        // Потрібен токен; перенести можна лише свою річ на свою полицю
     }
 
     public override async Task HandleAsync(MoveItemRequest req, CancellationToken ct)
@@ -42,19 +40,20 @@ public class MoveItemEndpoint(
         var newShelf = await shelfRepos.GetShelfByIdAsync(req.NewShelfId, ct);
         var item = await itemsRepos.GetItemByIdAsync(req.ItemId, ct);
         
-        if (item.ShelfId == req.NewShelfId)
-        {
-            await Send.OkAsync(ct);
-            return;
-        }
         if (newShelf == null || item == null)
         {
             await Send.NotFoundAsync(ct);
             return;
         }
 
+        if (item.ShelfId == req.NewShelfId)
+        {
+            await Send.OkAsync(ct);
+            return;
+        }
+
         // 3. Authorization / Ownership Check
-        if (userId != newShelf.UserId || userId != item.UserId)
+        if (!User.CanActFor(item.UserId) || newShelf.UserId != item.UserId)
         {
             await Send.ForbiddenAsync(ct); // Use Forbidden (403) for ownership issues
             return;

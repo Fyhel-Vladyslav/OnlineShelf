@@ -1,0 +1,75 @@
+/* Обгортка-приймач для dnd: відступ між картками в колонках */
+.shelfDroppableArea {
+  break-inside: avoid;
+  margin-bottom: 20px;
+  padding: 0;
+}
+
+.shelfCard {
+  height: fit-content;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  transition: border-color 0.18s, box-shadow 0.18s;
+  cursor: grab;
+}
+
+.shelfCard:hover {
+  border-color: var(--border-strong);
+}
+
+.shelfDragging {
+  position: relative;
+  z-index: 30;
+  cursor: grabbing;
+  box-shadow: var(--shadow);
+  border-color: var(--accent);
+}
+
+.shelfHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 8px 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.shelfTitle {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shelfCount {
+  flex-shrink: 0;
+  min-width: 26px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--text-muted);
+  background: var(--surface-3);
+}
+
+.shelfContent {
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.noItems {
+  text-align: center;
+  padding: 18px 8px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}

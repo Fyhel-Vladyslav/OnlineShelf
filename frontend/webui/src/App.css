@@ -1,0 +1,18 @@
+/* Глобальні стилі винесено в index.css (токени дизайну). Тут лишаються лише стилі рівня застосунку. */
+.app-root {
+  min-height: 100vh;
+}
+
+/*
+ * Заблоковані кнопки: темно-сірий фон і білий текст, щоб напис лишався читабельним
+ * на будь-якій поверхні (темній сторінці й білих картках). Стандартний світло-сірий disabled antd
+ * на темному фоні зливається. !important потрібен, бо antd видає стилі з вищою специфічністю (css-in-js).
+ */
+.ant-btn:disabled,
+.ant-btn.ant-btn-disabled,
+.ant-btn[disabled] {
+  background: #3b3f48 !important;
+  border-color: #3b3f48 !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}

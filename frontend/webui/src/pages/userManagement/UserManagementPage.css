@@ -1,0 +1,35 @@
+.user-management-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--page-pad);
+  display: flex;
+  flex-direction: column;
+}
+
+.user-management-page h1 {
+  margin: 0 0 20px;
+  color: var(--text);
+}
+
+.user-table {
+  flex: 1;
+  width: 100%;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+/* На вузьких екранах таблиця гортається горизонтально, а не ламає сторінку */
+.user-table .ant-table-container {
+  overflow-x: auto;
+}
+
+.user-table .ant-table-thead > tr > th,
+.user-table .ant-table-tbody > tr > td {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .user-management-page h1 {
+    font-size: 1.4rem;
+  }
+}

@@ -8,6 +8,7 @@ using ShelfsService.src.ShelfsService.Common;
 using ShelfsService.src.ShelfsService.Common.DTOs.Items;
 using ShelfsService.src.ShelfsService.Common.DTOs.Shelfs;
 using ShelfsService.src.ShelfsService.Common.Interfaces;
+using ShelfsService.src.ShelfsService.Host.Helpers;
 using ShelfsService.src.ShelfsService.Repository.EfCore.Entities;
 using static FastEndpoints.Ep;
 
@@ -39,14 +40,15 @@ internal sealed class CreateItemCommandValidator : AbstractValidator<CreateItemC
 }
 public class CreateItemCommandHandler(
     IItemRepository repos,
-    ImageProcessor.ImageProcessorClient imageClient
+    IShelfsRepository shelfsRepos,
+    ImageProcessor.ImageProcessorClient imageClient,
+    IImageAnalyzer imageAnalyzer
     ) : Endpoint<CreateItemCommand, ItemDto>
 {
     public override void Configure()
     {
         Post(ApiRoutes.AddItem);
         AllowFileUploads();
-        AllowAnonymous();
     }
     public override async Task HandleAsync(CreateItemCommand request, CancellationToken ct)
     {
@@ -55,6 +57,15 @@ public class CreateItemCommandHandler(
         if (userId == Guid.Empty)
         {
             await Send.UnauthorizedAsync(ct);
+            return;
+        }
+
+
+        // Додавати речі можна лише на власну полицю
+        var shelf = await shelfsRepos.GetShelfByIdAsync(request.ShelfId, ct);
+        if (shelf is null || shelf.UserId != userId)
+        {
+            await Send.NotFoundAsync(ct);
             return;
         }
 
@@ -89,6 +100,8 @@ public class CreateItemCommandHandler(
             {
                 bigImageName = response.BigImageName;
                 smallImageName = response.SmallImageName;
+
+                await imageAnalyzer.ApplyVisualEmbeddingAsync(item, ms.ToArray(), Logger, ct);
             }
         }
 

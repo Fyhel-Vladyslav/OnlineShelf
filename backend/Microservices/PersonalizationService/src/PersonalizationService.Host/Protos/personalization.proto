@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+option csharp_namespace = "PersonalizationService.Protos";
+
+package personalization;
+
+// Профіль користувача для OutfitOfferService: готові множники за ключами ознак.
+// Ключі: item:{guid}, color:{назва малими літерами}, pattern:{int}, slot:{Top|Bottom|FullBody|Shoes|Outerwear|Accessory}.
+// Відсутній ключ = 1.0. Значення вже обмежені діапазоном [Min, Max] з конфігурації сервісу.
+// Віртуальні речі (Gap Analysis) не мають ключа item:, але мають color:, pattern: і slot:.
+service PersonalizationService {
+  rpc GetProfile (GetProfileRequest) returns (GetProfileResponse);
+}
+
+message GetProfileRequest {
+  string user_id = 1;
+}
+
+message GetProfileResponse {
+  map<string, double> multipliers = 1;
+  int32 try_events_count = 2;   // скільки «Спробую» враховано; для логів і діагностики
+}

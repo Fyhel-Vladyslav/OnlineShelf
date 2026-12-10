@@ -39,13 +39,18 @@ internal sealed class GetUserById : Endpoint<GetUserByIdRequest, Results<Ok<User
 
     public override void Configure()
     {
+        // Свій профіль бачить сам користувач, будь-чий інший лише адміністратор
         Post(ApiRoutes.GetUserById);
-        //Policies("AdminPolicy");
-         AllowAnonymous();
     }
 
     public override async Task<Results<Ok<UserDto>, NotFound>> ExecuteAsync(GetUserByIdRequest req, CancellationToken ct)
     {
+        if (!User.CanActFor(req.UserId))
+        {
+            // 404, а не 403: чужі id не підтверджуємо
+            return TypedResults.NotFound();
+        }
+
         var user = await _repos.GetUserByIdAsync(req.UserId, ct);
 
         if (user is null)

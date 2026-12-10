@@ -9,6 +9,7 @@ using UserService.src.UserService.Common.DTOs;
 using UserService.src.UserService.Common.Interfaces;
 using UserService.src.UserService.Common;
 using UserService.Extentions;
+using UserService.src.UserService.Host.Features.Email;
 
 namespace UserService.src.UserService.Host.Features.Users;
 public sealed record CreateUserCommand(CreateUserDto newUser) : IRequest<ErrorOr<UserDto>>;
@@ -31,20 +32,30 @@ internal sealed class CreateUserCommandValidator : AbstractValidator<CreateUserC
 public class CreateUserCommandHandler(
     IPasswordHasher<User> passwordHasher,
     IUserRepository repos,
-    IRoleResolver roleResolver
+    IRoleResolver roleResolver,
+    IEmailConfirmationService emailConfirmation
     ) : Endpoint<CreateUserCommand, UserDto>
 {
+    private static readonly List<string> DefaultRoles = ["User"];
+
     public override void Configure()
     {
         Post(ApiRoutes.AddUser);
-        AllowAnonymous();
+        AllowAnonymous(); // самореєстрація; токен, якщо є, усе одно розбирається (див. роль Admin нижче)
     }
 
     public override async Task HandleAsync(CreateUserCommand request, CancellationToken ct)
     {
         Log.Information("Got create user request");
-        Log.Debug("-->request: {@Request}", request);
+        // Пароль у лог не потрапляє
+        Log.Debug("-->request: login {Login}, email {Email}", request.newUser.Login, request.newUser.Email);
         var user = FromDTO(request.newUser);
+
+        // Користувача з панелі керування створює адміністратор: пошту він відповідає, тож обліковий запис одразу активний.
+        // Самореєстрація дає New і лист підтвердження.
+        var createdByAdmin = User.IsAdmin();
+        user.State = (int)(createdByAdmin ? UserState.Active : UserState.New);
+        user.EmailVerified = createdByAdmin;
 
         if (!await repos.CheckUserLoginAndEmailUniqueAsync(request.newUser.Login, request.newUser.Email, ct))
         {
@@ -57,9 +68,18 @@ public class CreateUserCommandHandler(
         var newUser = await repos.CreateUserAsync(user, ct);
         Log.Debug("User without roles created: {@NewUser}", newUser);
         
-        Log.Debug("Adding roles: {@Roles}", request.newUser.Roles);
-        await roleResolver.ResolveRolesAsync(request.newUser.Roles, newUser.Id);
+        // Реєстрація відкрита, тож клієнтові не можна довіряти вибір ролей: інакше будь-хто видав би собі Admin.
+        // Ролі з запиту беруться лише від адміністратора (створення користувача з панелі керування).
+        var roles = User.IsAdmin() && request.newUser.Roles is { Count: > 0 } ? request.newUser.Roles : DefaultRoles;
+        Log.Debug("Adding roles: {@Roles}", roles);
+        await roleResolver.ResolveRolesAsync(roles, newUser.Id);
         Log.Debug("Roles successfully added");
+
+        if (!createdByAdmin)
+        {
+            // Збій пошти не ламає реєстрацію: лист можна запросити повторно
+            await emailConfirmation.IssueAsync(newUser, rateLimit: false, ct);
+        }
         
         Log.Information("New user created: {@NewUser}", newUser);
         await Send.OkAsync(newUser.ToDto(), cancellation: ct);

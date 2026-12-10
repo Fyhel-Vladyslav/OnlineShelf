@@ -30,18 +30,13 @@ namespace UserService.Extentions.DependencyInjection
             //app.UseCors("FrontendPolicy");
 
             app.UseAuthentication();
+            // Одразу після автентифікації й до авторизації: заблокований не повинен дістатися ні до ендпоінтів, ні до перевірки ролей
+            app.UseAccountStateGuard();
             app.UseAuthorization();
             
-            app.UseFastEndpoints(c =>
-            {
-                // Цей лямбда-вираз автоматично додає налаштування до кожного твого ендпоінту перед його реєстрацією
-                c.Endpoints.Configurator = ep =>
-                {
-                    // Ми дозволяємо анонімні OPTIONS-запити для абсолютно всіх ендпоінтів у системі,
-                    // щоб браузерні CORS preflight-запити ніколи не відбивалися фреймворком
-                    ep.Options(b => b.AllowAnonymous());
-                };
-            });
+            // Раніше тут був Configurator, що робив AllowAnonymous усім ендпоінтам одразу. Його прибрано: доступ
+            // задається в Configure() кожного ендпоінта. CORS preflight обслуговує Gateway, а не цей сервіс.
+            app.UseFastEndpoints();
 
             return app;
         }    
