@@ -3,6 +3,9 @@
 Один рядок на кожну тематичну зміну в коді, нові записи зверху в поточній даті.
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
+## 2026-12-10
+- Changed the purchase check to be hidden for all users: the "Чи купувати?" menu item and the "Перевірити покупку" button are behind PURCHASE_CHECK_ENABLED = false (webui features, Header, GapSuggestions)
+
 ## 2026-12-07
 - Fixed the first-slot limit of the beam search dropping the virtual purchase candidate in wardrobes with more than MaxFirstSlotCandidates tops (OutfitOfferService BeamSearchOutfitGenerator)
 - Fixed purchase-check warnings: they come only from the with-candidate generation, so "No outfit could be composed" no longer shows when the candidate fills the gap (PurchaseCheckService)

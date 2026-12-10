@@ -9,6 +9,7 @@ import type { SuggestionItem, SuggestionMissingItem } from '@/api/offers/suggest
 import { ReferenceImage } from '@/components/ReferenceImage/ReferenceImage';
 import { useTypeOptions } from '@/hooks/items/useTypeOptions';
 import { useSuggestions } from '@/hooks/offers/useSuggestions';
+import { PURCHASE_CHECK_ENABLED } from '@/utils/features';
 import LightSurface from './LightSurface';
 
 const { Text } = Typography;
@@ -30,7 +31,7 @@ const GapSuggestions: React.FC<GapSuggestionsProps> = ({ userId, topN }) => {
   const { data, isLoading, isError } = useSuggestions(userId, topN, true);
   const { typeLabel } = useTypeOptions();
   // Кнопка перевірки покупки лише для тих, кому вона доступна; ролі читаємо з токена один раз, а не в кожній картці
-  const canCheckPurchase = hasPremiumAccess(getUserRoles());
+  const canCheckPurchase = PURCHASE_CHECK_ENABLED && hasPremiumAccess(getUserRoles());
 
   if (!userId) {
     return <Alert type="warning" showIcon message="Немає ідентифікатора користувача. Увійдіть у систему." />;
