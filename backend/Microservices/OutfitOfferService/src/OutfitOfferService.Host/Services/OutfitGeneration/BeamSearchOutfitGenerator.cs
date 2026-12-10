@@ -270,7 +270,10 @@ public sealed class BeamSearchOutfitGenerator(
         return result;
     }
 
-    // Улюблені речі — першими, щоб при обмеженні не губилися
+    // Віртуальні речі (кандидат перевірки покупки, відсутня річ порад) першими: вони додаються в кінець гардероба й інакше
+    // відсікалися б лімітом. Далі улюблені, щоб теж не губилися. OrderBy стабільний, тож решта лишається в порядку гардероба.
     private static IReadOnlyList<WardrobeItem> LimitFirstSlot(IReadOnlyList<WardrobeItem> items, int max) =>
-        items.Count <= max ? items : items.OrderByDescending(i => i.IsFavorite).Take(max).ToList();
+        items.Count <= max
+            ? items
+            : items.OrderByDescending(i => i.IsVirtual).ThenByDescending(i => i.IsFavorite).Take(max).ToList();
 }

@@ -97,6 +97,49 @@ public class OutfitOfferOrchestratorTests
     }
 
     [Fact]
+    public async Task Generate_ExtraItems_JoinThePoolWithoutBeingInTheWardrobe()
+    {
+        var orchestrator = Create(new FakeWardrobe(Tee, Pants, Sneakers), new FakeWeather(null));
+        var extra = Item("candidate", Types.Shirt) with { IsVirtual = true };
+
+        var result = await orchestrator.GenerateAsync(new GenerateOfferCommand { UserId = Guid.NewGuid(), ExtraItems = [extra] });
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, result.Outfits.Count); // футболка і кандидат у слоті Top
+        Assert.Contains(result.Outfits, o => o.Items.Any(i => i.Item.Id == extra.Id));
+    }
+
+    [Fact]
+    public async Task Generate_PreloadedWardrobe_IsUsedInsteadOfTheProvider()
+    {
+        var orchestrator = Create(new FakeWardrobe(), new FakeWeather(null)); // провайдер порожній
+
+        var result = await orchestrator.GenerateAsync(new GenerateOfferCommand
+        {
+            UserId = Guid.NewGuid(),
+            PreloadedWardrobe = [Tee, Pants, Sneakers],
+        });
+
+        Assert.True(result.IsSuccess);
+        Assert.NotEmpty(result.Outfits);
+    }
+
+    [Fact]
+    public async Task Generate_SeasonPhaseOverride_WinsOverTheDate()
+    {
+        var winterCoat = Item("coat", Types.Coat, season: 2);
+        var orchestrator = Create(new FakeWardrobe(Tee, Pants, Sneakers, winterCoat), new FakeWeather(null));
+
+        var summer = await orchestrator.GenerateAsync(new GenerateOfferCommand { UserId = Guid.NewGuid() });
+        var winter = await orchestrator.GenerateAsync(new GenerateOfferCommand { UserId = Guid.NewGuid(), SeasonPhaseOverride = 2 });
+        var invalid = await orchestrator.GenerateAsync(new GenerateOfferCommand { UserId = Guid.NewGuid(), SeasonPhaseOverride = 99 });
+
+        Assert.Equal(8, summer.SeasonPhase);
+        Assert.Equal(2, winter.SeasonPhase);
+        Assert.Equal(8, invalid.SeasonPhase); // значення поза 1..12 ігнорується
+    }
+
+    [Fact]
     public async Task Generate_TopN_IsClampedToConfiguredMaximum()
     {
         var wardrobe = Enumerable.Range(0, 6)

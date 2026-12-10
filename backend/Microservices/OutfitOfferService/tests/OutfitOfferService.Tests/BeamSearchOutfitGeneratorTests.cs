@@ -64,6 +64,19 @@ public class BeamSearchOutfitGeneratorTests
     }
 
     [Fact]
+    public async Task Generate_FirstSlotLimit_NeverDropsVirtualItems()
+    {
+        // Кандидат перевірки покупки стоїть у кінці гардероба й не улюблений: ліміт першого слота не мусить його відсікти
+        var tops = Enumerable.Range(0, 3).Select(i => Item($"top{i}", Types.TShirt)).ToList();
+        var candidate = Item("candidate", Types.Shirt) with { IsVirtual = true };
+        var wardrobe = new List<WardrobeItem>([.. tops, Item("pants", Types.Pants), Item("sneakers", Types.Sneakers), candidate]);
+
+        var result = await Generate(new FakeScorer(), wardrobe, topN: 10, options: Options(o => o.MaxFirstSlotCandidates = 2));
+
+        Assert.Contains(result.Outfits, o => o.Items.Any(i => i.Item.Id == candidate.Id));
+    }
+
+    [Fact]
     public async Task Generate_UsesFullBodyTemplate_ForDresses()
     {
         var dress = Item("dress", Types.Dress);

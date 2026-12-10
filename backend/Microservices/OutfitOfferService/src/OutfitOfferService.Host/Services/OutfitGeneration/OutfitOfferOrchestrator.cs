@@ -15,6 +15,18 @@ public sealed record GenerateOfferCommand
     public IReadOnlyCollection<Guid> ExcludeItemIds { get; init; } = [];
     public bool OnlyFavorite { get; init; }
     public int? TopN { get; init; }
+
+    /// <summary>
+    /// Гардероб, який викликач уже завантажив: оркестратор не звертається до ShelfsService вдруге. OnlyFavorite тоді
+    /// ігнорується, фільтр за улюбленими має зробити викликач.
+    /// </summary>
+    public IReadOnlyList<WardrobeItem>? PreloadedWardrobe { get; init; }
+
+    /// <summary>Додаткові речі поза гардеробом (віртуальний кандидат перевірки покупки): йдуть у пул разом із гардеробом.</summary>
+    public IReadOnlyCollection<WardrobeItem> ExtraItems { get; init; } = [];
+
+    /// <summary>Фаза сезону замість обчисленої за датою (1..12); значення поза цим діапазоном ігнорується.</summary>
+    public int? SeasonPhaseOverride { get; init; }
 }
 
 public sealed record OfferResult(
@@ -56,7 +68,9 @@ public sealed class OutfitOfferOrchestrator(
         var warnings = new List<string>();
 
         var weatherTask = GetWeatherAsync(command, warnings, cancellationToken);
-        var wardrobeTask = wardrobeProvider.GetWardrobeAsync(command.UserId, command.OnlyFavorite, cancellationToken);
+        var wardrobeTask = command.PreloadedWardrobe is { } preloaded
+            ? Task.FromResult(preloaded)
+            : wardrobeProvider.GetWardrobeAsync(command.UserId, command.OnlyFavorite, cancellationToken);
         // Профіль не залежить від гардероба й погоди: просимо його паралельно, щоб дедлайн не додавав затримки
         var profileTask = GetProfileAsync(command.UserId, cancellationToken);
         await Task.WhenAll(weatherTask, wardrobeTask, profileTask);
@@ -68,8 +82,15 @@ public sealed class OutfitOfferOrchestrator(
         }
 
         var weather = weatherTask.Result;
-        var wardrobe = wardrobeTask.Result;
-        var seasonPhase = SeasonCalculator.CurrentPhase(timeProvider.GetUtcNow().UtcDateTime, command.Latitude);
+        IReadOnlyList<WardrobeItem> wardrobe = wardrobeTask.Result;
+        if (command.ExtraItems.Count > 0)
+        {
+            wardrobe = [.. wardrobe, .. command.ExtraItems];
+        }
+
+        var seasonPhase = command.SeasonPhaseOverride is >= 1 and <= SeasonCalculator.PhaseCount
+            ? command.SeasonPhaseOverride.Value
+            : SeasonCalculator.CurrentPhase(timeProvider.GetUtcNow().UtcDateTime, command.Latitude);
 
         var missingIncludes = command.IncludeItemIds.Where(id => wardrobe.All(i => i.Id != id)).ToList();
         if (missingIncludes.Count > 0)

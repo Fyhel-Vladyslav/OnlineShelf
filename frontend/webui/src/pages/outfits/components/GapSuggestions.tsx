@@ -1,10 +1,15 @@
 import React from 'react';
-import { Alert, Card, Col, Empty, Row, Space, Spin, Tag, Typography } from 'antd';
-import { slotLabels } from '@/api/offers/offersApi';
+import { Alert, Button, Card, Col, Empty, Row, Space, Spin, Tag, Typography } from 'antd';
+import { ShoppingCartOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router-dom';
+import { slotLabels, type OutfitSlot } from '@/api/offers/offersApi';
+import type { PurchaseHint } from '@/pages/purchase/purchaseHint';
+import { getUserRoles, hasPremiumAccess } from '@/hooks/jwtauth/getUserRoles';
 import type { SuggestionItem, SuggestionMissingItem } from '@/api/offers/suggestionsApi';
 import { ReferenceImage } from '@/components/ReferenceImage/ReferenceImage';
-import { useAttributeValues } from '@/hooks/items/useAttributeValues';
+import { useTypeOptions } from '@/hooks/items/useTypeOptions';
 import { useSuggestions } from '@/hooks/offers/useSuggestions';
+import { PURCHASE_CHECK_ENABLED } from '@/utils/features';
 import LightSurface from './LightSurface';
 
 const { Text } = Typography;
@@ -24,9 +29,9 @@ interface GapSuggestionsProps {
  */
 const GapSuggestions: React.FC<GapSuggestionsProps> = ({ userId, topN }) => {
   const { data, isLoading, isError } = useSuggestions(userId, topN, true);
-  const { data: attributes } = useAttributeValues();
-  const typeLabel = (key: number) =>
-    attributes?.find((a) => a.typeName === 'Type')?.options.find((o) => o.key === key)?.value ?? `тип ${key}`;
+  const { typeLabel } = useTypeOptions();
+  // Кнопка перевірки покупки лише для тих, кому вона доступна; ролі читаємо з токена один раз, а не в кожній картці
+  const canCheckPurchase = PURCHASE_CHECK_ENABLED && hasPremiumAccess(getUserRoles());
 
   if (!userId) {
     return <Alert type="warning" showIcon message="Немає ідентифікатора користувача. Увійдіть у систему." />;
@@ -55,7 +60,7 @@ const GapSuggestions: React.FC<GapSuggestionsProps> = ({ userId, topN }) => {
         <Row gutter={[16, 16]}>
           {suggestions.map((s) => (
             <Col key={s.outfitId + s.missing.map((m) => m.slot).join()} xs={24} sm={12} lg={8}>
-              <SuggestionCard suggestion={s} typeLabel={typeLabel} />
+              <SuggestionCard suggestion={s} typeLabel={typeLabel} canCheckPurchase={canCheckPurchase} />
             </Col>
           ))}
         </Row>
@@ -64,15 +69,17 @@ const GapSuggestions: React.FC<GapSuggestionsProps> = ({ userId, topN }) => {
   );
 };
 
-const SuggestionCard: React.FC<{ suggestion: SuggestionItem; typeLabel: (key: number) => string }> = ({
-  suggestion,
-  typeLabel,
-}) => {
+const SuggestionCard: React.FC<{
+  suggestion: SuggestionItem;
+  typeLabel: (key: number) => string;
+  canCheckPurchase: boolean;
+}> = ({ suggestion, typeLabel, canCheckPurchase }) => {
+  const navigate = useNavigate();
   const hasBoxes = suggestion.imageWidth != null && suggestion.imageHeight != null;
 
   return (
     <LightSurface>
-      <Card size="small" title="Бракує для образу">
+      <Card size="small" title="Докупити для образу">
         <div style={{ position: 'relative', width: '100%', background: '#eee', borderRadius: 4, overflow: 'hidden' }}>
           <ReferenceImage
             name={suggestion.bigImage}
@@ -93,10 +100,25 @@ const SuggestionCard: React.FC<{ suggestion: SuggestionItem; typeLabel: (key: nu
 
         <Space direction="vertical" size={6} style={{ width: '100%', marginTop: 10 }}>
           {suggestion.missing.map((m, i) => (
-            <Tag key={i} color="orange">
-              {slotName(m.slot)}: {typeLabel(m.attributeType)}
-              {m.colorMain ? `, ${m.colorMain}` : ''}
-            </Tag>
+            <Space key={i} wrap size={8}>
+              <Tag color="orange" style={{ marginInlineEnd: 0 }}>
+                Докупити: {slotName(m.slot)}, {typeLabel(m.attributeType)}
+                {m.colorMain ? `, ${m.colorMain}` : ''}
+              </Tag>
+              {canCheckPurchase && (
+                <Button
+                  size="small"
+                  icon={<ShoppingCartOutlined />}
+                  onClick={() => navigate('/purchase-check', {
+                    state: {
+                      hint: { slot: m.slot as OutfitSlot, attributeType: m.attributeType, colorMain: m.colorMain } satisfies PurchaseHint,
+                    },
+                  })}
+                >
+                  Перевірити покупку
+                </Button>
+              )}
+            </Space>
           ))}
           {suggestion.matched.length > 0 && (
             <Text type="secondary">

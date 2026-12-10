@@ -1,6 +1,6 @@
 # План №8: «докупити» (FR-5) і перевірка покупки (FR-6)
 
-Статус (2026-11-29): спроєктовано, нічого не реалізовано. Гілка `dev`. Рішення користувача по відкритих питаннях отримано (розділ 10), можна починати з фази 1.
+Статус (2026-12-06): фази 1 і 2 реалізовано на `feature/purchase-check`. Фаза 1 (бекенд): 175 юніт-тестів зелені. Фаза 2 (фронтенд `/purchase-check`): прогнано в браузері проти Docker під `premium`: фото → тип і факти (`Ok`, 2,5 с на теплому Parse) → зміна типу дає відповідь за 63 мс з кешу без Parse; порожній гардероб дає `WardrobeTooSmall`; під `user` пункту меню немає, API повертає 403, а прямий перехід перенаправляє на `/shelfs`. Не перевірено вручну: `NoClothingFound`, `UnknownType`, `UnsupportedSlot`, 429 і довге очікування в UI. Тестовий гардероб `premium` (полиця й 3 речі з тестових фото Parse) лишився в локальній БД. Фаза 3 (FR-5) реалізована й перевірена в браузері через dev-сервер Vite: підпис `Докупити: …`, кнопка `Перевірити покупку` (лише PremiumUser і Admin) і підказка на `/purchase-check`. Фаза 4 не робилась. Після рев'ю виправлено: кандидата не відсікає ліміт першого слота beam search; попередження береться лише з прогону з кандидатом; гардероб вантажиться один раз; дедлайн розбору фото власний (`PurchaseCheck:AnalyzeDeadlineSeconds`, 45 с); крок «Чого бракує» без самопропуску. Відхилення від плану: дві генерації йдуть послідовно, а не паралельно (scoped-контекст персоналізації один на запит); кеш аналізу ключується за (userId, хеш) без override типу; ліміт запитів вбудованим rate limiter за userId з токена (а не `Throttle` FastEndpoints, що рахує за заголовком); `closesGaps` повертає ще й `similarity`; у фронтенді витягнуто й експортовано лише `OutfitItemView` (не вся картка образу).
 
 ## 1. Що є зараз (перевірено в коді 2026-11-29)
 
@@ -40,7 +40,7 @@ FR-5 зараз показує еталонне фото дизайнера з �
 | «Докупити» у FR-5 | Лише назви (слот, тип, колір). Посилань на магазини, каталогу товарів і списку магазинів немає | Рішення користувача |
 | Типи й слоти | Невпевнений або невідомий тип виправляє користувач (Select зі словника `Type`) | Одно-об'єктний YOLO `fashion_best.pt` недотренований (mAP50 ≈ 0.34 за REPORT_03), тому помилки типу на чужих фото очікувані |
 | Аксесуари, запасні поради за покриттям слотів | Друга ітерація | Рішення користувача |
-| Ліміт навантаження | `Throttle` у FastEndpoints, 10 запитів на хвилину на користувача | Один запит це два проходи YOLO + CLIP у спільному Parse і дві генерації |
+| Ліміт навантаження | вбудований rate limiter ASP.NET Core (`PurchaseCheckRateLimit`), 10 запитів на хвилину на користувача за userId з токена | Один запит це два проходи YOLO + CLIP у спільному Parse і дві генерації |
 
 ## 4. FR-5: що змінюється
 
@@ -78,7 +78,7 @@ Gateway ──► OutfitOfferService  POST /offers/purchase-check   (PremiumPoli
 |---|---|---|
 | `photo` | файл | JPEG, PNG або WebP, до 10 МБ |
 | `attributeType` | int, необов'язковий | Виправлення типу користувачем, пропускає тип із Parse |
-| `excludeItemIds` | Guid[], необов'язковий | Для калібрування: прибрати з гардероба речі, що перевіряються (leave-one-out). У UI не показується |
+| `excludeItemIds` | Guid[], необов'язковий | Для калібрування: прибрати з гардероба речі, що перевіряються (leave-one-out). У UI не показується; лише для Admin (для інших 403) |
 
 Відповідь `200`:
 
@@ -102,7 +102,7 @@ Gateway ──► OutfitOfferService  POST /offers/purchase-check   (PremiumPoli
 }
 ```
 
-`status`: `Ok`, `NoClothingFound` (Parse не знайшов одяг), `UnknownType` (тип не мапиться в слот, UI просить обрати вручну), `UnsupportedSlot` (аксесуар: `ConstraintFilter` не кладе аксесуари у вільний пул, підтримка в другій ітерації), `WardrobeTooSmall` (немає речей інших слотів). У всіх, крім `Ok`, `outfits` і `stats` порожні, а `detected` заповнено, якщо вдалося розпізнати. Помилки: `400` (формат, розмір, порожній файл), `401`/`403` (немає токена, немає ролі `PremiumUser`/`Admin` або чужий `userId`), `503` (збій gRPC, як у `GenerateOutfitEndpoint`), `429` (throttle).
+`status`: `Ok`, `NoClothingFound` (Parse не знайшов одяг), `UnknownType` (тип не мапиться в слот, UI просить обрати вручну), `UnsupportedSlot` (аксесуар: `ConstraintFilter` не кладе аксесуари у вільний пул, підтримка в другій ітерації), `WardrobeTooSmall` (немає речей інших слотів). У всіх, крім `Ok`, `outfits` і `stats` порожні, а `detected` заповнено, якщо вдалося розпізнати. Помилки: `400` (формат, розмір, порожній файл), `401`/`403` (немає токена, немає ролі `PremiumUser`/`Admin` або чужий `userId`), `503` (збій gRPC, як у `GenerateOutfitEndpoint`), `429` (rate limiter, із `Retry-After`).
 
 `ModelScore` і `FinalScore` у відповіді немає навмисно.
 
@@ -164,14 +164,14 @@ NFR-1 (≤ 500 мс) стосується генерації, а перевір�
 |---|---|
 | `Common/ApiRoutes.cs` | `PurchaseCheck = $"{Offers}/purchase-check"` |
 | `Extentions/JwtAuthorizationExtension.cs` | Політика `PremiumPolicy` = `RequireRole("PremiumUser", "Admin")` |
-| `Host/Features/PurchaseCheck/PurchaseCheck.cs` | Ендпоінт: multipart, `AllowFileUploads`, `Policies(PremiumPolicy)`, `Throttle`, мапінг у відповідь (за зразком `UploadReferencePhoto.cs`) |
+| `Host/Features/PurchaseCheck/PurchaseCheck.cs` | Ендпоінт: multipart, `AllowFileUploads`, `Policies(PremiumPolicy)`, `RequireRateLimiting`, мапінг у відповідь (за зразком `UploadReferencePhoto.cs`) |
 | `Host/Services/PurchaseCheck/PurchaseCheckService.cs` | Алгоритм із 5.2 |
 | `Host/Services/PurchaseCheck/PurchaseCheckOptions.cs` | Секція `PurchaseCheck`: `TopK`, `DuplicateThreshold`, `MaxPhotoBytes`, `CacheMinutes` |
 | `Common/Interfaces/IClothingPhotoAnalyzer.cs`, `Host/Services/Grpc/GrpcClothingPhotoAnalyzer.cs` | `AnalyzeClothing ∥ EmbedClothing`, дедлайн, мапінг у модель без gRPC-типів |
 | `Host/Services/PurchaseCheck/CandidateAnalysisCache.cs` | `IMemoryCache`, ключ (userId, хеш, override типу) |
 | `Host/Services/OutfitGeneration/OutfitOfferOrchestrator.cs` | У `GenerateOfferCommand` додати `ExtraItems` (додаються до гардероба до `ConstraintFilter`) і `SeasonPhaseOverride` |
 | `appsettings.json` | Секція `PurchaseCheck` |
-| `Extentions/InfrastructureExtention.cs` | Реєстрація сервісів, кешу, throttle |
+| `Extentions/InfrastructureExtention.cs` | Реєстрація сервісів, кешу, rate limiter |
 | `Gateway/ocelot.json` | `POST /offers/purchase-check` з `Bearer` (за зразком `/offers/generate`) |
 | `ShelfsService`, `ParseImageService`, `UserService` | Без змін у першій ітерації |
 
@@ -192,7 +192,7 @@ NFR-1 (≤ 500 мс) стосується генерації, а перевір�
 
 ### Калібрування (фаза 4)
 
-Скрипт `ml/outfit_scorer/src/eval_purchase.py` (за стилем `eval_reference.py`). Для кожної речі гардероба тестового користувача викликати `purchase-check` з її фото і `excludeItemIds=[ця річ]`. Очікування: власні речі переважно мають `enteringTop > 0`. Контроль: фото речей з гардероба іншого користувача. За цим вибрати `DuplicateThreshold` і занести в звіт. Тестові дані лежать у `backend/Microservices/scripts/seed_sandbox_wardrobe.py`. Фото з `training_sandbox/data/images/train/` не використовувати.
+Скрипт `ml/outfit_scorer/src/eval_purchase.py` (за стилем `eval_reference.py`). Для кожної речі гардероба тестового користувача викликати `purchase-check` з її фото і `excludeItemIds=[ця річ]`. Токен потрібен Admin (параметр лише для нього), `userId` — власник гардероба. Очікування: власні речі переважно мають `enteringTop > 0`. Контроль: фото речей з гардероба іншого користувача. За цим вибрати `DuplicateThreshold` і занести в звіт. Тестові дані лежать у `backend/Microservices/scripts/seed_sandbox_wardrobe.py`. Фото з `training_sandbox/data/images/train/` не використовувати.
 
 ## 9. Тести
 
@@ -218,7 +218,7 @@ NFR-1 (≤ 500 мс) стосується генерації, а перевір�
 - **Поріг дубліката не калібрований**, поки не виконано фазу 4. До того часу `duplicates` у UI слід подавати як «схожі речі», а не як твердження.
 - **Якість розпізнавання.** `fashion_best.pt` недотренований (mAP50 ≈ 0.34 за REPORT_03), тип і сезон з Parse можуть бути хибними. Звідси обов'язкове виправлення типу в UI. Фото з людиною на ньому детектор може взяти за іншу річ.
 - **Зсув доменів.** Фото з магазину відрізняються від кропів гардероба, тому абсолютні числа не показуємо, а порівняння робимо лише всередині одного запиту.
-- **Навантаження на Parse** (він спільний із гардеробом і дизайнером): Throttle, кеш за хешем, один паралельний виклик на запит.
+- **Навантаження на Parse** (він спільний із гардеробом і дизайнером): rate limiter, кеш за хешем, один паралельний виклик на запит.
 - **Сезон.** Якість `attribute_season` у Parse не перевірялась. За невідомого сезону використовується поточний, і кандидат може бути оцінений проти «не того» сезонного набору. Це видно з поля `detected.season` і попередження.
 - **Приватність.** Фото кандидата й ембединг живуть лише в пам'яті 10 хв, у логи їх не писати.
 - **Холодний старт Parse** до 26 с, тому потрібен дедлайн і повідомлення в UI.

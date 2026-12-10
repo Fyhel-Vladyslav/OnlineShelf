@@ -5,6 +5,7 @@ import { isAxiosError } from 'axios';
 import type { GenerateOutfitsRequest } from '@/api/offers/offersApi';
 import { authService } from '@/hooks/jwtauth/AuthService';
 import { getGenerateErrorMessages, useGenerateOutfits } from '@/hooks/offers/useGenerateOutfits';
+import { useSuggestions } from '@/hooks/offers/useSuggestions';
 import { useNotification } from '@/notification/useNotification';
 import ContextStep, { type GeoStatus } from './components/ContextStep';
 import ItemPickerStep from './components/ItemPickerStep';
@@ -25,6 +26,12 @@ const STEP_RESULTS = 4;
 const toggleId = (ids: string[], id: string) =>
   ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
 
+// Додає або прибирає кілька речей разом (чекбокс полиці), без дублікатів
+const setManyIds = (ids: string[], itemIds: string[], selected: boolean) =>
+  selected
+    ? [...ids, ...itemIds.filter((id) => !ids.includes(id))]
+    : ids.filter((id) => !itemIds.includes(id));
+
 const OutfitOfferPage: React.FC = () => {
   const [step, setStep] = useState(STEP_CONTEXT);
 
@@ -42,6 +49,15 @@ const OutfitOfferPage: React.FC = () => {
 
   const generate = useGenerateOutfits();
   const { notify } = useNotification();
+  const userId = authService.getUserId();
+
+  // Поради потрібні й самій сторінці (той самий ключ кешу, що в GapSuggestions): щоб знати, чи є що показувати на кроці
+  // «Чого бракує». Якщо немає, після генерації користувача одразу переносить на «Результати»
+  const suggestions = useSuggestions(userId, topN, step === STEP_REFERENCE);
+
+  // true від натискання «Згенерувати» до моменту, коли користувач залишив крок «Чого бракує» чи пішов на «Результати»;
+  // без цього прапорця перехід на крок через Steps не мав би побічних дій
+  const [autoAdvance, setAutoAdvance] = useState(false);
 
   const locate = useCallback(() => {
     if (!('geolocation' in navigator)) {
@@ -71,19 +87,12 @@ const OutfitOfferPage: React.FC = () => {
     locate();
   }, [locate]);
 
-  const runGenerate = (request: GenerateOutfitsRequest) => {
-    generate.mutate(request, { onSuccess: () => setStep(STEP_RESULTS) });
-  };
-
-  const handleGenerate = () => {
-    const userId = authService.getUserId();
-    if (!userId) {
-      notify({ text: 'Не вдалося визначити користувача. Увійдіть у систему знову.', code: 401, time: 6000 });
-      return;
-    }
+  // Запит за поточним станом майстра; null, якщо не вдалося визначити користувача
+  const buildRequest = (): GenerateOutfitsRequest | null => {
+    if (!userId) return null;
 
     const location = skipLocation ? null : coords;
-    runGenerate({
+    return {
       userId,
       // Координати передаються або обидві, або жодна
       ...(location && { latitude: location.latitude, longitude: location.longitude }),
@@ -91,12 +100,61 @@ const OutfitOfferPage: React.FC = () => {
       excludeItemIds: excludeIds,
       onlyFavorite,
       topN,
-    });
+    };
+  };
+
+  const requestOrNotify = (): GenerateOutfitsRequest | null => {
+    const request = buildRequest();
+    if (!request) {
+      notify({ text: 'Не вдалося визначити користувача. Увійдіть у систему знову.', code: 401, time: 6000 });
+    }
+    return request;
+  };
+
+  const runGenerate = (request: GenerateOutfitsRequest) => {
+    generate.mutate(request, { onSuccess: () => setStep(STEP_RESULTS) });
+  };
+
+  // «Згенерувати» (кроки 1–3): запускає генерацію й веде на «Чого бракує», де йдуть поради. Поки образи рахуються,
+  // користувач бачить поради; якщо їх немає, ефект нижче сам переходить на «Результати»
+  const handleGenerate = () => {
+    const request = requestOrNotify();
+    if (!request) return;
+
+    setAutoAdvance(true);
+    setStep(STEP_REFERENCE);
+    generate.mutate(request);
+  };
+
+  // Образи вже згенеровано за поточними виборами: «Далі» лише відкриває їх. Інакше (вибір змінено через Steps або
+  // генерація впала) генеруємо наново й після успіху переходимо на «Результати»
+  const generatedForCurrentChoices =
+    generate.isSuccess && JSON.stringify(generate.variables) === JSON.stringify(buildRequest());
+
+  const handleReferenceNext = () => {
+    if (generatedForCurrentChoices) {
+      setStep(STEP_RESULTS);
+      return;
+    }
+
+    const request = requestOrNotify();
+    if (request) runGenerate(request);
   };
 
   const handleRegenerate = () => {
     if (generate.variables) runGenerate(generate.variables);
   };
+
+  useEffect(() => {
+    if (!autoAdvance) return;
+
+    if (step !== STEP_REFERENCE) {
+      setAutoAdvance(false);
+    } else if (generate.isSuccess && suggestions.isSuccess && suggestions.data.suggestions.length === 0) {
+      setAutoAdvance(false);
+      setStep(STEP_RESULTS);
+    }
+  }, [autoAdvance, step, generate.isSuccess, suggestions.isSuccess, suggestions.data]);
 
   const hasResult = !!generate.data;
 
@@ -107,8 +165,6 @@ const OutfitOfferPage: React.FC = () => {
     { title: 'Чого бракує', description: 'Поради з еталонів' },
     { title: 'Результати', disabled: !hasResult },
   ];
-
-  const nextStep = step === STEP_EXCLUDE ? null : step + 1;
 
   return (
     <ConfigProvider theme={pageTheme}>
@@ -147,6 +203,7 @@ const OutfitOfferPage: React.FC = () => {
           selectedIds={includeIds}
           blockedIds={excludeIds}
           onToggle={(id) => setIncludeIds((ids) => toggleId(ids, id))}
+          onSetMany={(itemIds, selected) => setIncludeIds((ids) => setManyIds(ids, itemIds, selected))}
           onClear={() => setIncludeIds([])}
         />
       )}
@@ -157,11 +214,12 @@ const OutfitOfferPage: React.FC = () => {
           selectedIds={excludeIds}
           blockedIds={includeIds}
           onToggle={(id) => setExcludeIds((ids) => toggleId(ids, id))}
+          onSetMany={(itemIds, selected) => setExcludeIds((ids) => setManyIds(ids, itemIds, selected))}
           onClear={() => setExcludeIds([])}
         />
       )}
 
-      {step === STEP_REFERENCE && <GapSuggestions userId={authService.getUserId()} topN={topN} />}
+      {step === STEP_REFERENCE && <GapSuggestions userId={userId} topN={topN} />}
 
       {step === STEP_RESULTS && generate.data && (
         <OutfitResults result={generate.data} isPending={generate.isPending} onRegenerate={handleRegenerate} />
@@ -182,16 +240,31 @@ const OutfitOfferPage: React.FC = () => {
         <div className={styles.footer}>
           <Button disabled={step === STEP_CONTEXT} onClick={() => setStep(step - 1)}>Назад</Button>
           <div style={{ display: 'flex', gap: 8 }}>
-            {nextStep !== null && <Button onClick={() => setStep(nextStep)}>Далі</Button>}
-            <Button
-              type="primary"
-              icon={<ThunderboltOutlined />}
-              onClick={handleGenerate}
-              loading={generate.isPending}
-              disabled={generate.isPending}
-            >
-              Згенерувати
-            </Button>
+            {step === STEP_REFERENCE ? (
+              // Вибір завершено, образи вже рахуються (або порахувались): «Далі» відкриває результати
+              <Button
+                type="primary"
+                onClick={handleReferenceNext}
+                loading={generate.isPending}
+                disabled={generate.isPending}
+              >
+                Далі
+              </Button>
+            ) : (
+              <>
+                {/* Останній крок вибору («Виключити») далі не веде: лише «Згенерувати» */}
+                {step !== STEP_EXCLUDE && <Button onClick={() => setStep(step + 1)}>Далі</Button>}
+                <Button
+                  type="primary"
+                  icon={<ThunderboltOutlined />}
+                  onClick={handleGenerate}
+                  loading={generate.isPending}
+                  disabled={generate.isPending}
+                >
+                  Згенерувати
+                </Button>
+              </>
+            )}
           </div>
         </div>
       )}

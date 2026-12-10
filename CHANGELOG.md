@@ -3,7 +3,29 @@
 Один рядок на кожну тематичну зміну в коді, нові записи зверху в поточній даті.
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
+## 2026-12-10
+- Added a "Обрати всі" checkbox to every shelf on the include/exclude steps of the outfit wizard: checking selects all available items of the shelf, unchecking clears them, deselecting one item only unchecks the shelf (webui ItemPickerStep, OutfitOfferPage)
+- Changed the purchase check to be hidden for all users: the "Чи купувати?" menu item and the "Перевірити покупку" button are behind PURCHASE_CHECK_ENABLED = false (webui features, Header, GapSuggestions)
+
+## 2026-12-07
+- Fixed the first-slot limit of the beam search dropping the virtual purchase candidate in wardrobes with more than MaxFirstSlotCandidates tops (OutfitOfferService BeamSearchOutfitGenerator)
+- Fixed purchase-check warnings: they come only from the with-candidate generation, so "No outfit could be composed" no longer shows when the candidate fills the gap (PurchaseCheckService)
+- Changed purchase-check to load the wardrobe once and pass it to both generations via GenerateOfferCommand.PreloadedWardrobe (PurchaseCheckService, OutfitOfferOrchestrator)
+- Changed the photo analysis deadline to its own PurchaseCheck:AnalyzeDeadlineSeconds (45 s) instead of ReferenceProcessing, and added PurchaseCheck:MaxClosedGaps (GrpcClothingPhotoAnalyzer, PurchaseCheckOptions, appsettings.json)
+- Changed the purchase-check request limit from the hand-written PurchaseCheckThrottle to the built-in ASP.NET Core rate limiter per userId with a 429 and Retry-After; the limit is applied before the photo is read (PurchaseCheckRateLimit, PurchaseCheckEndpoint, InfrastructureExtention, WebApplicationExtensions)
+- Changed purchase-check excludeItemIds (calibration only) to be Admin-only and read the photo into one buffer (PurchaseCheckEndpoint)
+- Changed the candidate id to CandidateAnalysisCache.IdOf, removed the unused Entry.FromCache and added ClothingPhotoAnalysis.Failure (CandidateAnalysisCache, PurchaseCheckService, IClothingPhotoAnalyzer, GrpcClothingPhotoAnalyzer)
+- Changed the outfit wizard flow: every "Згенерувати" (steps 1-3, only that button on step 3) starts the generation and opens Чого бракує; with suggestions the user stays there and "Далі" opens Результати, without suggestions the wizard jumps to Результати once the outfits are ready, instead of a self-skipping step (webui OutfitOfferPage, GapSuggestions)
+- Added the useTypeOptions hook and the hasPremiumAccess/PREMIUM_ACCESS_ROLES helpers instead of three copies each, and moved PurchaseHint out of the API module with a typed slot (webui useTypeOptions, getUserRoles, GapSuggestions, PurchaseCheckPage, ReviewTab, Header, App, purchaseHint)
+- Changed the gap suggestions to say "Докупити: <slot>, <type>, <colour>" and added a "Перевірити покупку" button for PremiumUser and Admin that opens /purchase-check with a hint about the missing item; the page shows the hint and warns when the recognised slot differs (webui GapSuggestions, PurchaseCheckPage, purchaseHint)
+
 ## 2026-12-06
+- Added the /purchase-check page "Чи купувати?" for PremiumUser and Admin: photo upload with client-side resize to 1600 px, detected type with a correction select that re-runs the check from the server cache, facts only (outfits that enter the top, similar wardrobe items, completed reference outfits) and a text for every status and for 403/429 (webui PurchaseCheckPage, CandidateUpload, PurchaseFacts, resizeImage, purchaseCheckApi, usePurchaseCheck)
+- Added the route /purchase-check under ProtectedRoute for PremiumUser and Admin and the menu item "Чи купувати?" with the same role check (webui App, Header)
+- Changed OutfitItemView to be exported and to accept a local image and a custom virtual-item label, so the purchase check reuses the outfit item view (webui OutfitResults)
+- Added the purchase check (PLAN_08 phase 1): POST offers/purchase-check takes a photo of one item, turns it into a virtual candidate, compares the top outfits with and without it and returns facts only (outfits that enter the top, similar wardrobe items, reference outfits it would complete); allowed for PremiumUser and Admin, 10 requests a minute per user, photo kept only in memory for 10 min (OutfitOfferService PurchaseCheckService, CandidateAnalysisCache, PurchaseCheckThrottle, GrpcClothingPhotoAnalyzer, PurchaseCheck endpoint)
+- Added PremiumPolicy (PremiumUser, Admin) and the Gateway route for POST /offers/purchase-check with Bearer auth (OutfitOfferService JwtAuthorizationExtension, Gateway ocelot.json)
+- Changed the offer orchestrator to accept ExtraItems outside the wardrobe and a SeasonPhaseOverride; behaviour without them is unchanged (OutfitOfferService OutfitOfferOrchestrator)
 - Changed the registration page from a stub to a real sign-up: it has a login field, calls POST users/add-user, shows a check-your-email message and handles a taken login or email (webui RegisterPage, userApi)
 - Added email confirmation for the New state: self-registration creates a New user and sends a one-time 24 h link (only its SHA-256 is stored), POST users/confirm-email activates the user, POST users/resend-confirmation resends at most once a minute, a New user gets 403 {code: email_not_confirmed} everywhere except sign-in, refresh-token, me/status and resend, and a user created by an Admin is Active at once (UserService CreateUser, ConfirmEmail, ResendConfirmation, EmailConfirmationService, AccountStateExtensions, UserState)
 - Added SMTP sending through MailKit configured by the Email section of appsettings; with an empty Email:Host the letter is written to the log instead (UserService EmailSenders, appsettings.json)

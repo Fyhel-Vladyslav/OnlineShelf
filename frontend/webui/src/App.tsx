@@ -17,8 +17,10 @@ import './App.css';
 import { NotificationRoot } from './notification/NotificationRoot';
 import ShelfsPage from './pages/shelfs/ShelfsPage';
 import { ProtectedRoute } from './components/ProtectedRoute/ProtectedRoute';
+import { PREMIUM_ACCESS_ROLES } from './hooks/jwtauth/getUserRoles';
 import OutfitOfferPage from './pages/outfits/OutfitOfferPage';
 import DesignerPage from './pages/designer/DesignerPage';
+import PurchaseCheckPage from './pages/purchase/PurchaseCheckPage';
 
 // Єдина тема antd для всього застосунку (вкладені ConfigProvider на сторінках її доповнюють)
 const appTheme = {
@@ -79,6 +81,9 @@ function App() {
             </Route>
             <Route element={<ProtectedRoute />}> 
               <Route path="/outfits" element={<OutfitOfferPage />} />
+            </Route>
+            <Route element={<ProtectedRoute roles={PREMIUM_ACCESS_ROLES} />}>
+              <Route path="/purchase-check" element={<PurchaseCheckPage />} />
             </Route>
             <Route element={<ProtectedRoute roles={['Designer', 'Admin']} />}>
               <Route path="/designer" element={<DesignerPage />} />

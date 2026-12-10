@@ -14,6 +14,7 @@ public static class JwtAuthorizationExtension
 {
     public const string AdminPolicy = "AdminPolicy";
     public const string DesignerPolicy = "DesignerPolicy";
+    public const string PremiumPolicy = "PremiumPolicy";
 
     public static IServiceCollection AddJwtAuthorization(this IServiceCollection services, IConfiguration configuration)
     {
@@ -51,6 +52,8 @@ public static class JwtAuthorizationExtension
             options.AddPolicy(AdminPolicy, p => p.RequireRole("Admin"));
             // Еталонні образи ведуть дизайнери; адміністратор теж може
             options.AddPolicy(DesignerPolicy, p => p.RequireRole("Designer", "Admin"));
+            // Перевірка покупки (FR-6) лише для преміум-користувача; адміністратор для діагностики
+            options.AddPolicy(PremiumPolicy, p => p.RequireRole("PremiumUser", "Admin"));
         });
 
         return services;

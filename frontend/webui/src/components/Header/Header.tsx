@@ -6,6 +6,7 @@ import {
   LoginOutlined,
   LogoutOutlined,
   MenuOutlined,
+  ShoppingCartOutlined,
   SkinOutlined,
   TeamOutlined,
   ThunderboltOutlined,
@@ -13,9 +14,10 @@ import {
 } from '@ant-design/icons';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { getUserRoles } from '@/hooks/jwtauth/getUserRoles';
+import { getUserRoles, hasPremiumAccess } from '@/hooks/jwtauth/getUserRoles';
 import { authService } from '@/hooks/jwtauth/AuthService';
 import { useUser } from '@/hooks/users/useUser';
+import { PURCHASE_CHECK_ENABLED } from '@/utils/features';
 import './Header.css';
 
 interface NavItem {
@@ -52,6 +54,7 @@ const Header: React.FC = () => {
   const isAdmin = roles.includes('Admin');
   // Сторінка дизайнера доступна ролям Designer і Admin (як DesignerPolicy на бекенді)
   const isDesigner = roles.includes('Designer') || isAdmin;
+  const isPremium = PURCHASE_CHECK_ENABLED && hasPremiumAccess(roles);
 
   // Закриваємо мобільне меню після переходу на іншу сторінку
   useEffect(() => {
@@ -61,6 +64,7 @@ const Header: React.FC = () => {
   const mainLinks: NavItem[] = [
     { to: '/shelfs', label: 'Гардероб', icon: <AppstoreOutlined /> },
     { to: '/outfits', label: 'Образи', icon: <ThunderboltOutlined /> },
+    ...(isPremium ? [{ to: '/purchase-check', label: 'Чи купувати?', icon: <ShoppingCartOutlined /> }] : []),
     ...(isDesigner ? [{ to: '/designer', label: 'Дизайнер', icon: <SkinOutlined /> }] : []),
     ...(isAdmin ? [{ to: '/user-management', label: 'Користувачі', icon: <TeamOutlined /> }] : []),
   ];

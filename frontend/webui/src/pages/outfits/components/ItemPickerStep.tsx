@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Button, Empty, Space, Spin, Tooltip, Typography } from 'antd';
+import { Alert, Button, Checkbox, Empty, Space, Spin, Tooltip, Typography } from 'antd';
 import { CheckCircleFilled, StopOutlined } from '@ant-design/icons';
 import type { ItemPreviewDto } from '@/api/shelfs/itemsApi';
 import { useShelfs } from '@/hooks/shelfs/useShelfs';
@@ -17,10 +17,12 @@ interface ItemPickerStepProps {
   // Речі, обрані на протилежному кроці: їх не можна обрати тут
   blockedIds: string[];
   onToggle: (itemId: string) => void;
+  // Чекбокс полиці: обрати або зняти всі передані речі разом
+  onSetMany: (itemIds: string[], selected: boolean) => void;
   onClear: () => void;
 }
 
-const ItemPickerStep: React.FC<ItemPickerStepProps> = ({ mode, selectedIds, blockedIds, onToggle, onClear }) => {
+const ItemPickerStep: React.FC<ItemPickerStepProps> = ({ mode, selectedIds, blockedIds, onToggle, onSetMany, onClear }) => {
   const { data: shelfs, isLoading, isError, refetch } = useShelfs();
 
   const hint = mode === 'include'
@@ -54,9 +56,29 @@ const ItemPickerStep: React.FC<ItemPickerStepProps> = ({ mode, selectedIds, bloc
 
       {nonEmptyShelfs.length === 0 && <Empty description="У гардеробі ще немає речей" />}
 
-      {nonEmptyShelfs.map((shelf) => (
+      {nonEmptyShelfs.map((shelf) => {
+        // Речі з протилежного кроку не обираються ні поодинці, ні чекбоксом полиці
+        const selectableIds = shelf.items.map((i) => i.id).filter((id) => !blockedIds.includes(id));
+        // Стан чекбокса не зберігаємо окремо, а виводимо з обраних речей: зняття однієї речі вручну
+        // лише вимикає чекбокс полиці, а решта речей лишається обраною
+        const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selectedIds.includes(id));
+
+        return (
         <div key={shelf.id}>
-          <Title level={5} className={styles.shelfTitle}>{shelf.name}</Title>
+          <div className={styles.shelfHeader}>
+            <Title level={5} className={styles.shelfTitle}>{shelf.name}</Title>
+            <Checkbox
+              checked={allSelected}
+              disabled={selectableIds.length === 0}
+              onChange={(e) => onSetMany(
+                // Вимкнення знімає всі речі полиці, увімкнення обирає всі доступні
+                e.target.checked ? selectableIds : shelf.items.map((i) => i.id),
+                e.target.checked,
+              )}
+            >
+              Обрати всі
+            </Checkbox>
+          </div>
           <div className={styles.itemGrid}>
             {shelf.items.map((item) => (
               <PickTile
@@ -70,7 +92,8 @@ const ItemPickerStep: React.FC<ItemPickerStepProps> = ({ mode, selectedIds, bloc
             ))}
           </div>
         </div>
-      ))}
+        );
+      })}
     </Space>
   );
 };

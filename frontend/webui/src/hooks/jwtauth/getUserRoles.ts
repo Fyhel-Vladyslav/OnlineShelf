@@ -26,3 +26,8 @@ export function getUserRoles(): string[] {
     return [];
   }
 }
+
+/** Ролі з доступом до перевірки покупки (як PremiumPolicy на бекенді). */
+export const PREMIUM_ACCESS_ROLES: string[] = ["PremiumUser", "Admin"];
+
+export const hasPremiumAccess = (roles: string[]): boolean => roles.some((role) => PREMIUM_ACCESS_ROLES.includes(role));
