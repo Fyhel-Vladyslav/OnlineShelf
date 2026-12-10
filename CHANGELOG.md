@@ -4,6 +4,7 @@
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
 ## 2026-12-10
+- Added a "Обрати всі" checkbox to every shelf on the include/exclude steps of the outfit wizard: checking selects all available items of the shelf, unchecking clears them, deselecting one item only unchecks the shelf (webui ItemPickerStep, OutfitOfferPage)
 - Changed the purchase check to be hidden for all users: the "Чи купувати?" menu item and the "Перевірити покупку" button are behind PURCHASE_CHECK_ENABLED = false (webui features, Header, GapSuggestions)
 
 ## 2026-12-07

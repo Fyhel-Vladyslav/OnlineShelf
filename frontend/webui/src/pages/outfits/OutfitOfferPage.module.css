@@ -34,8 +34,16 @@
 }
 
 /* --- Item picker --- */
-.shelfTitle {
+.shelfHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin: 16px 0 8px;
+}
+
+.shelfTitle {
+  margin: 0 !important;
 }
 
 .itemGrid {

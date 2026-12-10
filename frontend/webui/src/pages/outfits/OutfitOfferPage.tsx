@@ -26,6 +26,12 @@ const STEP_RESULTS = 4;
 const toggleId = (ids: string[], id: string) =>
   ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
 
+// Додає або прибирає кілька речей разом (чекбокс полиці), без дублікатів
+const setManyIds = (ids: string[], itemIds: string[], selected: boolean) =>
+  selected
+    ? [...ids, ...itemIds.filter((id) => !ids.includes(id))]
+    : ids.filter((id) => !itemIds.includes(id));
+
 const OutfitOfferPage: React.FC = () => {
   const [step, setStep] = useState(STEP_CONTEXT);
 
@@ -197,6 +203,7 @@ const OutfitOfferPage: React.FC = () => {
           selectedIds={includeIds}
           blockedIds={excludeIds}
           onToggle={(id) => setIncludeIds((ids) => toggleId(ids, id))}
+          onSetMany={(itemIds, selected) => setIncludeIds((ids) => setManyIds(ids, itemIds, selected))}
           onClear={() => setIncludeIds([])}
         />
       )}
@@ -207,6 +214,7 @@ const OutfitOfferPage: React.FC = () => {
           selectedIds={excludeIds}
           blockedIds={includeIds}
           onToggle={(id) => setExcludeIds((ids) => toggleId(ids, id))}
+          onSetMany={(itemIds, selected) => setExcludeIds((ids) => setManyIds(ids, itemIds, selected))}
           onClear={() => setExcludeIds([])}
         />
       )}
