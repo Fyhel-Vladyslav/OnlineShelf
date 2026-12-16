@@ -161,7 +161,11 @@ services:
       context: ../../frontend/webui
       dockerfile: Dockerfile
     ports:
-      - "5173:80"   # CORS у Gateway дозволяє саме http://localhost:5173
+      - "5173:80"   # HTTP: http://localhost:5173 або http://<IP ПК>:5173
+      - "5443:443"  # HTTPS для телефона в локальній мережі (камера): https://<IP ПК>:5443
+    volumes:
+      # Самопідписаний сертифікат: bash scripts/make-lan-cert.sh <IP ПК>
+      - ./certs:/etc/nginx/certs:ro
     depends_on:
       - gateway
     networks:

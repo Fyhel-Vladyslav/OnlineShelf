@@ -7,6 +7,9 @@ import ImageShow from '@/components/ImageShow/ImageShow';
 import { FavouriteButton } from '@/components/IsFavourite/IsFavourite';
 import { useImage } from '@/hooks/items/useImage';
 import { useRecogniozeExistingImage } from '@/hooks/image/useRecogniozeExistingImage';
+import type { RecognizedImageAttributes } from '@/hooks/image/useRecogniozeExistingImage';
+import { useRecognizeImageFile } from '@/hooks/image/useRecognizeImageFile';
+import { CameraCaptureModal } from '@/components/CameraImagePick/CameraCaptureModal';
 
 const { Option } = Select;
 
@@ -34,6 +37,38 @@ export const ItemForm: React.FC<ItemFormProps> = ({ initialValues, loading, onSu
     refetch: refetchRecognizedAttributes,
     isFetching: isRecognizing,
   } = useRecogniozeExistingImage(bigImageName);
+  const { mutateAsync: recognizeFile, isPending: isRecognizingFile } = useRecognizeImageFile();
+  const [cameraOpen, setCameraOpen] = useState(false);
+
+  const applyRecognized = (attrs: RecognizedImageAttributes | null | undefined) => {
+    if (!attrs) { message.warning('Нічого не розпізнано'); return; }
+    setIsDirty(true);
+    form.setFieldsValue({ attributeMatterial: attrs.attributeMaterial, attributeType: attrs.attributeType });
+    // Кольори замінюємо лише розпізнаними: порожня відповідь не має стирати вибране вручну
+    if (attrs.attributeColorMain) form.setFieldValue('attributeColorMain', attrs.attributeColorMain);
+    if (attrs.attributeColorSecond) form.setFieldValue('attributeColorSecond', attrs.attributeColorSecond);
+  };
+
+  const recognizeCurrent = async () => {
+    try {
+      // Щойно обраний або знятий файл ще не збережений: розпізнаємо його напряму
+      const pickedFile = form.getFieldValue('bigImage');
+      if (pickedFile instanceof File) { applyRecognized(await recognizeFile(pickedFile)); return; }
+      if (!bigImageName) { message.info('Спочатку додайте фото'); return; }
+      const res = await refetchRecognizedAttributes();
+      applyRecognized(res.data);
+    } catch { message.error('Не вдалося розпізнати зображення'); }
+  };
+
+  const handleCameraCapture = async (file: File) => {
+    setCameraOpen(false);
+    // Знімок стає фото речі; збережеться разом з формою, як і завантажений файл
+    form.setFieldValue('bigImage', file);
+    setIsDirty(true);
+    try {
+      applyRecognized(await recognizeFile(file));
+    } catch { message.error('Не вдалося розпізнати зображення'); }
+  };
 
   // Синхронізація початкових значень при завантаженні (актуально для редагування)
   useEffect(() => {
@@ -94,29 +129,24 @@ export const ItemForm: React.FC<ItemFormProps> = ({ initialValues, loading, onSu
 
         {/* На ItemForm залишаються ТІЛЬКИ кнопки розпізнавання, без дублюючої кнопки Видалити */}
         <div style={{ display: 'flex', gap: '15px', width: '100%', maxWidth: '100%', marginTop: '20px' }}>
-          <Button style={{ backgroundColor: '#f5f5f5', color: '#4a4a4a', height: '60px', width: '50%', fontSize: '16px', borderRadius: '8px', textWrap: 'wrap', lineHeight: '1.2' }}>
+          <Button
+            style={{ backgroundColor: '#f5f5f5', color: '#4a4a4a', height: '60px', width: '50%', fontSize: '16px', borderRadius: '8px', textWrap: 'wrap', lineHeight: '1.2' }}
+            disabled={isRecognizing || isRecognizingFile}
+            onClick={() => setCameraOpen(true)}
+          >
             Розпізнати за допомогою камери
           </Button>
-          <Button 
+          <Button
             style={{ backgroundColor: '#f5f5f5', color: '#4a4a4a', height: '60px', width: '50%', fontSize: '16px', borderRadius: '8px', textWrap: 'wrap', lineHeight: '1.2' }}
-            loading={isRecognizing}
-            onClick={async () => {
-              try {
-                const res = await refetchRecognizedAttributes();
-                const attrs = res.data;
-                if (!attrs) { message.warning('Нічого не розпізнано'); return; }
-                setIsDirty(true);
-                form.setFieldsValue({ attributeMatterial: attrs.attributeMaterial, attributeType: attrs.attributeType });
-                // Кольори замінюємо лише розпізнаними: порожня відповідь не має стирати вибране вручну
-                if (attrs.attributeColorMain) form.setFieldValue('attributeColorMain', attrs.attributeColorMain);
-                if (attrs.attributeColorSecond) form.setFieldValue('attributeColorSecond', attrs.attributeColorSecond);
-              } catch { message.error('Не вдалося розпізнати зображення'); }
-            }}
+            loading={isRecognizing || isRecognizingFile}
+            onClick={recognizeCurrent}
           >
             Розпізнати поточне зображення
           </Button>
         </div>
       </div>
+
+      <CameraCaptureModal open={cameraOpen} onCancel={() => setCameraOpen(false)} onCapture={handleCameraCapture} />
 
       {/* --- ПОЛЯ ФОРМИ --- */}
       <Form.Item name="name" label={<span style={{ fontSize: '18px', color: 'white' }}>Назва</span>} rules={[{ required: true, message: 'Введіть назву!' }]} style={{ marginBottom: '25px' }} labelCol={{ span: 4 }} wrapperCol={{ span: 20 }}>

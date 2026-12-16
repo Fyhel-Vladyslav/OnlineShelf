@@ -4,8 +4,10 @@ import type { TokenResponse } from "@/api/users/userApi"; // Імпортуєм�
 import { USER_BLOCKED_CODE, EMAIL_NOT_CONFIRMED_CODE } from "@/api/users/userState";
 
 // Створення базового екземпляра Axios з налаштуваннями
+// У Docker-збірці VITE_API_URL = "/api": nginx того ж сайту проксіює запити на Gateway,
+// тож застосунок працює з будь-якої адреси (localhost, IP у локальній мережі). У `npm run dev` — Gateway напряму.
 export const httpClient = axios.create({
-  baseURL: "http://localhost:5000",
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000",
   headers: {
     "Content-Type": undefined
   },

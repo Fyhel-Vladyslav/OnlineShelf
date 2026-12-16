@@ -25,4 +25,5 @@ public class ApiRoutes
 
     public const string GetPhotoByName = $"{Shelfs}/image/get-image/{ImageNameParam}";
     public const string RecognizeImageByName = $"{Shelfs}/image/recognize/{ImageNameParam}";
+    public const string RecognizeImageFile = $"{Shelfs}/image/recognize-file";
 }
