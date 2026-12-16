@@ -336,6 +336,21 @@
         }
       ]
     },
+    {
+      "UpstreamPathTemplate": "/shelfs/image/recognize-file",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/shelfs/image/recognize-file",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": [ "Bearer" ]
+      },
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "shelfsservice",
+          "Port": 8080
+        }
+      ]
+    },
 
     {
       "UpstreamPathTemplate": "/shelfs/items/embeddings/backfill",

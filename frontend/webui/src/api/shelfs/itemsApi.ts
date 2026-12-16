@@ -162,6 +162,13 @@ export const itemsApi = {
 
     recognizeImageByName: (imageName: string) => 
       httpClient.get<RecognizeImageResponse>(`/shelfs/image/recognize/${imageName}`),
+
+    // Розпізнавання фото, яке ще не збережене (знімок з камери або щойно обраний файл)
+    recognizeImageFile: (image: File) => {
+      const formData = new FormData();
+      formData.append('image', image);
+      return httpClient.post<RecognizeImageResponse>('/shelfs/image/recognize-file', formData);
+    },
   };
 
 

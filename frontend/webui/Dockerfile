@@ -6,6 +6,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+# Запити йдуть на /api того ж сайту, nginx проксіює їх на Gateway (див. nginx.conf)
+ARG VITE_API_URL=/api
+ENV VITE_API_URL=$VITE_API_URL
 # vite build без `tsc -b`: у проєкті є наявні TS-помилки (unused vars), які не впливають на бандл
 RUN npx vite build
 

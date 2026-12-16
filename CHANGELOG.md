@@ -3,6 +3,14 @@
 Один рядок на кожну тематичну зміну в коді, нові записи зверху в поточній даті.
 Формат рядка: `- <Added|Changed|Fixed|Removed> <що саме> (<сервіс/файл>)`.
 
+## 2026-12-13
+- Changed the API base URL to come from VITE_API_URL; the Docker build uses /api, which nginx proxies to the Gateway, so the app works from any LAN address without CORS (webui httpClient, Dockerfile, nginx.conf)
+- Added HTTPS on port 5443 with a self-signed LAN certificate from scripts/make-lan-cert.sh, and raised the upload limit to 20 MB, so the camera works on phones in the local network (webui nginx.conf, docker-compose.yml)
+- Added RecognizeImageFile request: POST /shelfs/image/recognize-file recognizes an uploaded, not yet saved photo (ShelfsService, Gateway ocelot.json)
+- Added camera capture modal with live getUserMedia preview and a capture="environment" fallback for non-https pages (webui CameraCaptureModal)
+- Changed "Розпізнати за допомогою камери" to open the camera, put the shot into the item photo and fill recognized attributes (webui ItemForm)
+- Fixed "Розпізнати поточне зображення" for a freshly picked photo: it is now recognized directly instead of by a missing image name (webui ItemForm, useRecognizeImageFile)
+
 ## 2026-12-10
 - Added a "Обрати всі" checkbox to every shelf on the include/exclude steps of the outfit wizard: checking selects all available items of the shelf, unchecking clears them, deselecting one item only unchecks the shelf (webui ItemPickerStep, OutfitOfferPage)
 - Changed the purchase check to be hidden for all users: the "Чи купувати?" menu item and the "Перевірити покупку" button are behind PURCHASE_CHECK_ENABLED = false (webui features, Header, GapSuggestions)
